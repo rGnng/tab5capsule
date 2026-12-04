@@ -360,6 +360,7 @@ static void handle_tap(int tx, int ty) {
                 g_in_2p_match = true;
                 g_2p.start_match(g_game.level, g_game.speed, g_p2_level, g_p2_speed,
                                  g_game.music_track, g_game.audio_style, on_game_sfx);
+                g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true;
             } else {
                 g_game.start_new_game();
             }
@@ -384,9 +385,9 @@ static void handle_tap(int tx, int ty) {
     }
 }
 
-static void handle_usb_menu_keys(uint16_t pressed) {
+static bool handle_usb_menu_keys(uint16_t pressed) {
     using namespace tab5tris;
-    if (!pressed) return;
+    if (!pressed) return false;
 
     if (g_tab5_opt_open) {
         if (pressed & (Key::Select | Key::RotateAnticlockwise | Key::Pause | Key::Play)) {
@@ -403,22 +404,24 @@ static void handle_usb_menu_keys(uint16_t pressed) {
         } else if (pressed & (Key::Right | Key::RotateClockwise)) {
             adjust_tab5_opt(g_tab5_opt.selected_row, +1);
         }
-        return;
+        return true;
     }
 
     if (g_in_2p_match) {
-        if (pressed & (Key::Pause | Key::Play)) {
+        if (pressed & (Key::Pause | Key::Play | Key::RotateClockwise)) {
             if (g_2p.round_winner >= 0) {
                 g_audio.play_sfx(SFX_MENU_START);
                 if (g_2p.match_over) { g_in_2p_match = false; g_game.state = STATE_OPTIONS; }
-                else                 { g_2p.start_round(); }
+                else                 { g_2p.start_round(); g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true; }
+                return true;
             }
         } else if (pressed & Key::Reset) {
             g_in_2p_match = false;
             g_game.state = STATE_OPTIONS;
             g_audio.play_sfx(SFX_MENU_TICK);
+            return true;
         }
-        return;
+        return false;
     }
 
     if (g_game.demo_mode) {
@@ -426,7 +429,7 @@ static void handle_usb_menu_keys(uint16_t pressed) {
         g_game.state = STATE_TITLE;
         g_title_idle_frames = 0;
         g_audio.play_sfx(SFX_MENU_TICK);
-        return;
+        return true;
     }
 
     if (g_game.state == STATE_TITLE) {
@@ -444,7 +447,7 @@ static void handle_usb_menu_keys(uint16_t pressed) {
             g_opt_row = 0;
             g_p2_opt_row = 0;
         }
-        return;
+        return true;
     }
 
     if (g_game.state == STATE_OPTIONS) {
@@ -475,28 +478,46 @@ static void handle_usb_menu_keys(uint16_t pressed) {
                 g_in_2p_match = true;
                 g_2p.start_match(g_game.level, g_game.speed, g_p2_level, g_p2_speed,
                                  g_game.music_track, g_game.audio_style, on_game_sfx);
+                g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true;
             } else {
                 g_game.start_new_game();
+                g_game.prev_pause = true;
+                g_game.prev_rot_cw = true;
             }
         }
-        return;
+        return true;
     }
 
-    if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
+    if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
         g_audio.play_sfx(SFX_MENU_START);
-        if (g_game.should_trigger_intermission()) g_game.start_intermission();
-        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-    } else if (g_game.state == STATE_INTERMISSION && g_game.state_timer >= 30 && (pressed & (Key::Play | Key::Pause))) {
+        if (g_game.should_trigger_intermission()) {
+            g_game.start_intermission();
+        } else {
+            g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+            g_game.prev_pause = true;
+            g_game.prev_rot_cw = true;
+        }
+        return true;
+    } else if (g_game.state == STATE_INTERMISSION && g_game.state_timer >= 30 && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
         g_audio.play_sfx(SFX_MENU_START);
-        if (g_game.intermission_stage >= 20) g_game.state = STATE_OPTIONS;
-        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-    } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
+        if (g_game.intermission_stage >= 20) {
+            g_game.state = STATE_OPTIONS;
+        } else {
+            g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+            g_game.prev_pause = true;
+            g_game.prev_rot_cw = true;
+        }
+        return true;
+    } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.state = STATE_OPTIONS;
+        return true;
     } else if (g_game.state == STATE_PAUSED && (pressed & Key::Reset)) {
         g_game.state = STATE_OPTIONS;
         g_audio.play_sfx(SFX_MENU_TICK);
+        return true;
     }
+    return false;
 }
 
 static void merge_usb_keys(InputState& out, uint16_t held) {
@@ -569,10 +590,10 @@ extern "C" void app_main(void) {
         g_tab5_opt.usb_keyboard = pres.keyboard;
         g_tab5_opt.hp_plugged   = g_audio.is_headphone_connected();
 
-        handle_usb_menu_keys((uint16_t)(pad.keys.pressed | kb.keys.pressed));
+        bool menu_consumed = handle_usb_menu_keys((uint16_t)(pad.keys.pressed | kb.keys.pressed));
 
         InputState in, in2;
-        if (!g_tab5_opt_open) {
+        if (!g_tab5_opt_open && !menu_consumed) {
             if (g_in_2p_match) {
                 // 2P: USB Gamepad controls P1; USB Keyboard controls P2 (touch also works on both halves!)
                 merge_usb_keys(in,  pad.keys.held);
