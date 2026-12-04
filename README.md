@@ -62,7 +62,7 @@ The screenshots below are included for technical documentation and commentary to
   - Switchable **NES / SNES** sound source on Options Page 2 (persisted in NVS).
   - Anti-pop continuous audio streaming with 3.5 mm headphone jack auto-switching and tuned ES8388 headphone output gain.
 - **Full M5Stack Tab5 Hardware Integration**
-  - **USB Host Gamepad & Keyboard** support (with USB-A 5V VBUS power and hub support, adapted from `rGnng/tab5tris`).
+  - **USB Host Gamepad & Keyboard** support (with USB-A 5V VBUS power and hub support).
   - **Tab5 System Options** (press `SELECT` or tap the top-right corner on the Title Screen): Volume, Brightness, Screen Rotation (0° / 180° default), 500 mA Battery Charging, Audio Output (Auto / Speaker / Headphone), and live USB device status — all persisted in NVS.
 
 ---
