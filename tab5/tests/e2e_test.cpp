@@ -457,11 +457,11 @@ int main() {
     g.update(down_only); g.update(down_only);
     assert(g.active.y == start_y + 1);
 
-    // Max-speed gravity (N=1 -> drops every N+1=2 frames)
+    // Max-speed gravity (NES_GRAVITY_TABLE[54] == 5 -> drops every N+1 = 6 frames!)
     g.pills_dropped = 600; g.gravity_timer = 0;
     int gy0 = g.active.y;
-    g.update(none); assert(g.active.y == gy0);     // frame 1: no drop yet
-    g.update(none); assert(g.active.y == gy0 + 1); // frame 2: drops!
+    for (int f = 0; f < 5; ++f) { g.update(none); assert(g.active.y == gy0); }
+    g.update(none); assert(g.active.y == gy0 + 1); // 6th frame: drops!
     printf("[PASS] Diagonal soft-drop exclusion ($8D8A), N+1 gravity ($8DA0), any-state Pause/Resume & 20f clear\n");
 
     printf("ALL E2E TESTS PASSED!\n");
