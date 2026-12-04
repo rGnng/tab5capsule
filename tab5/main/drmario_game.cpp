@@ -271,6 +271,101 @@ void DrMarioGame::start_level(int lvl) {
     spawn_next_capsule();
 }
 
+void DrMarioGame::start_intermission() {
+    intermission_stage = level;
+    intermission_timer = 0;
+    state_timer = 0;
+    state = STATE_INTERMISSION;
+}
+
+void DrMarioGame::start_demo() {
+    demo_mode = true;
+    demo_timer = 0;
+    demo_plan_pill = -1;
+    level = 0;
+    speed = SPEED_MED;
+    music_track = MUSIC_FEVER;
+    score = 0;
+    start_level(0);
+}
+
+InputState DrMarioGame::compute_demo_input() {
+    InputState in;
+    if (!demo_mode || state != STATE_PLAYING) return in;
+
+    // Re-plan target column & rotation once per newly spawned capsule
+    if (demo_plan_pill != pills_dropped) {
+        demo_plan_pill = pills_dropped;
+        int best_score = -100000;
+        int best_x = 3, best_rot = 0;
+
+        for (int rot = 0; rot < 4; ++rot) {
+            bool vert = (rot & 1) != 0;
+            PillColor c1 = active.c1, c2 = active.c2;
+            bool cur_v = active.vertical;
+            for (int k = 0; k < rot; ++k) {
+                if (!cur_v) { cur_v = true; PillColor t = c1; c1 = c2; c2 = t; }
+                else        { cur_v = false; }
+            }
+            int max_x = vert ? (BOARD_W - 1) : (BOARD_W - 2);
+            for (int tx = 0; tx <= max_x; ++tx) {
+                int ty = 0;
+                while (ty + 1 < BOARD_H && can_place(tx, ty + 1, vert)) ty++;
+                if (!can_place(tx, ty, vert)) continue;
+
+                int sc = ty * 6;
+                auto eval_cell = [&](int cx, int cy, PillColor col) {
+                    if (cy < 0 || cy >= BOARD_H || cx < 0 || cx >= BOARD_W) return;
+                    int same_v = 1, same_h = 1;
+                    for (int r = cy + 1; r < BOARD_H && board[r][cx].type != CELL_EMPTY && board[r][cx].color == col; ++r) {
+                        same_v++;
+                        if (board[r][cx].type == CELL_VIRUS) sc += 30;
+                    }
+                    for (int c = cx - 1; c >= 0 && board[cy][c].type != CELL_EMPTY && board[cy][c].color == col; --c) {
+                        same_h++;
+                        if (board[cy][c].type == CELL_VIRUS) sc += 25;
+                    }
+                    for (int c = cx + 1; c < BOARD_W && board[cy][c].type != CELL_EMPTY && board[cy][c].color == col; ++c) {
+                        same_h++;
+                        if (board[cy][c].type == CELL_VIRUS) sc += 25;
+                    }
+                    if (same_v >= 4 || same_h >= 4) sc += 250;
+                    else if (same_v == 3 || same_h == 3) sc += 55;
+                    else if (same_v == 2 || same_h == 2) sc += 18;
+                };
+                if (!vert) {
+                    eval_cell(tx, ty, c1);
+                    eval_cell(tx + 1, ty, c2);
+                    if (c1 == c2) sc += 15;
+                } else {
+                    eval_cell(tx, ty, c1);
+                    eval_cell(tx, ty - 1, c2);
+                    if (c1 == c2) sc += 15;
+                }
+                if (sc > best_score) {
+                    best_score = sc;
+                    best_x = tx;
+                    best_rot = rot;
+                }
+            }
+        }
+        demo_target_x = best_x;
+        demo_target_rot = best_rot;
+    }
+
+    if (demo_target_rot > 0 && (frame_count % 8) == 0) {
+        in.rot_cw = true;
+        demo_target_rot--;
+    } else if (active.x < demo_target_x && (frame_count % 6) == 0) {
+        in.right = true;
+    } else if (active.x > demo_target_x && (frame_count % 6) == 0) {
+        in.left = true;
+    } else if (demo_target_rot == 0 && active.x == demo_target_x && active.y >= 1) {
+        in.down = true;
+    }
+    return in;
+}
+
 void DrMarioGame::spawn_next_capsule() {
     // Exact NES 2P sub_9C1B ($9C1B..$9CAA): drop pending opponent garbage at row 0 before spawning!
     if (two_player_mode && pending_garbage >= 2) {
@@ -680,12 +775,29 @@ void DrMarioGame::update(const InputState& in) {
         return;
     }
 
+    if (demo_mode) {
+        demo_timer++;
+        if (demo_timer >= 1500 || state == STATE_STAGE_CLEAR || state == STATE_GAME_OVER) {
+            demo_mode = false;
+            state = STATE_TITLE;
+            state_timer = 0;
+            return;
+        }
+    }
+
     switch (state) {
         case STATE_TITLE:
         case STATE_OPTIONS:
         case STATE_STAGE_CLEAR:
         case STATE_GAME_OVER:
             state_timer++;
+            break;
+        case STATE_INTERMISSION:
+            intermission_timer++;
+            state_timer++;
+            if (intermission_stage < 20 && intermission_timer >= 480) {
+                start_level(level < 99 ? level + 1 : 99);
+            }
             break;
 
         case STATE_THROWING:

@@ -397,6 +397,43 @@ int main() {
     assert(s_sfx[SFX_GARBAGE] >= 1);
     printf("[PASS] Title MS 72-74, Pause plain bottle + $06F1=1, Virus-Extinct $06F1=9 + Empty Glass, 2P Garbage SFX ($06F4=1)\n");
 
+    // 12. Verify UFO Intermission Cutscenes (Levels 5/10/15/20 on MED/HI) + Level 20 Ending + Title Attract-Mode Demo
+    assert(NES_BGM_INTERMISSION.total_samples > 100000);
+    assert(NES_BGM_ENDING.loops && NES_BGM_ENDING.total_samples > NES_BGM_ENDING.loop_start);
+    g.demo_mode = false;
+    g.speed = SPEED_LOW; g.level = 5;  assert(!g.should_trigger_intermission());
+    g.speed = SPEED_MED; g.level = 4;  assert(!g.should_trigger_intermission());
+    g.speed = SPEED_MED; g.level = 5;  assert(g.should_trigger_intermission());
+    g.speed = SPEED_HI;  g.level = 10; assert(g.should_trigger_intermission());
+    g.speed = SPEED_MED; g.level = 15; assert(g.should_trigger_intermission());
+    g.speed = SPEED_HI;  g.level = 20; assert(g.should_trigger_intermission());
+
+    for (int stg : {5, 10, 15, 20}) {
+        g.level = stg; g.speed = SPEED_MED;
+        g.start_intermission();
+        assert(g.state == STATE_INTERMISSION && g.intermission_stage == stg);
+        for (int f = 0; f < 485; ++f) {
+            g.update(none);
+            if (f == 180) ppu.render(fb, g, 0);
+        }
+        if (stg < 20) assert(g.state != STATE_INTERMISSION && g.level == stg + 1);
+        else          assert(g.state == STATE_INTERMISSION && g.intermission_stage == 20);
+    }
+
+    // Attract-Mode Demo plays autonomously, drops pills, renders, and returns to Title at 1500f
+    g.start_demo();
+    assert(g.demo_mode && g.level == 0 && g.speed == SPEED_MED);
+    int max_pills = 0;
+    for (int f = 0; f < 1510 && g.demo_mode; ++f) {
+        InputState di = g.compute_demo_input();
+        g.update(di);
+        if (g.pills_dropped > max_pills) max_pills = g.pills_dropped;
+        if (f == 200) ppu.render(fb, g, 0);
+    }
+    assert(max_pills >= 3);
+    assert(!g.demo_mode && g.state == STATE_TITLE);
+    printf("[PASS] UFO Intermission Cutscenes (Lvl 5/10/15/20 Ending) + Title Attract-Mode Demo (dropped %d pills)\n", max_pills);
+
     printf("ALL E2E TESTS PASSED!\n");
     return 0;
 }

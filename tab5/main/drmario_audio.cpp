@@ -166,8 +166,10 @@ static const AdpcmTrackInfo* lookup_track(BgmId id, bool snes) {
         case BGM_CLEAR_FEVER: return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_CLEAR_FEVER;
         case BGM_CLEAR_CHILL: return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_CLEAR_CHILL;
         case BGM_GAME_OVER:   return snes ? &SNES_BGM_GAME_OVER   : &NES_BGM_GAME_OVER;
-        case BGM_VS_WIN:      return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_VS_WIN;
-        default:              return nullptr;
+        case BGM_VS_WIN:       return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_VS_WIN;
+        case BGM_INTERMISSION: return &NES_BGM_INTERMISSION;
+        case BGM_ENDING:       return &NES_BGM_ENDING;
+        default:               return nullptr;
     }
 }
 

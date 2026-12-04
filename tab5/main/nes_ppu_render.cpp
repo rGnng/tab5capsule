@@ -299,6 +299,138 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         return;
     }
 
+    if (game.state == STATE_INTERMISSION) {
+        // Authentic NES UFO Intermission (Levels 5/10/15 on MED/HI) & Level 20 Ending ($B36C..$B5D5)
+        const int t = game.intermission_timer;
+        const int stg = game.intermission_stage;
+        const uint16_t sky  = NES_MASTER_PAL[0x0F]; // Deep night black
+        const uint16_t hill = NES_MASTER_PAL[0x0A]; // Dark green ground
+        const uint16_t tree = NES_MASTER_PAL[0x18]; // Brown trunk/branch
+        const uint16_t leaf = NES_MASTER_PAL[0x1A]; // Tree foliage
+        const uint16_t moon = NES_MASTER_PAL[0x38]; // Pale yellow moon
+        const uint16_t ufo1 = NES_MASTER_PAL[0x2C]; // Cyan saucer dome
+        const uint16_t ufo2 = NES_MASTER_PAL[0x30]; // White highlight
+        const uint16_t ufo3 = NES_MASTER_PAL[0x15]; // Magenta rim
+        const uint16_t beam = NES_MASTER_PAL[0x3C]; // Bright tractor beam
+
+        fill_rect(fb, 0, 0, NES_NATIVE_W, NES_NATIVE_H, sky);
+
+        // Twinkling starry sky across full 320x240 widescreen
+        for (int i = 0; i < 42; ++i) {
+            int sx = (i * 73 + 19) % NES_NATIVE_W;
+            int sy = (i * 37 + 11) % 145;
+            if (((game.frame_count + i * 7) & 31) < 26) {
+                pset(fb, sx, sy, (i & 3) == 0 ? moon : ufo2);
+            }
+        }
+        // Crescent moon
+        fill_rect(fb, ox + 206, 22, 16, 16, moon);
+        fill_rect(fb, ox + 211, 20, 14, 14, sky);
+
+        // Distant horizon & ground
+        fill_rect(fb, 0, 196, NES_NATIVE_W, 44, hill);
+        fill_rect(fb, 0, 194, NES_NATIVE_W, 2, leaf);
+
+        // Classic Dr. Mario tree trunk & horizontal branch where the 3 viruses perch
+        fill_rect(fb, ox + 36, 118, 18, 82, tree);
+        fill_rect(fb, ox + 46, 144, 108, 10, tree);
+        fill_rect(fb, ox + 20, 96, 56, 28, leaf);
+        fill_rect(fb, ox + 28, 86, 40, 16, leaf);
+
+        // Determine UFO position, tractor beam, and which viruses are abducted
+        int ufo_x = -80, ufo_y = 44;
+        bool beam_on = false;
+        int vir_y[3] = { 120, 120, 120 }; // Red, Yellow, Blue on branch (X = ox+60, ox+92, ox+124)
+        bool vir_vis[3] = { true, true, true };
+        int vir_st[3] = { 0, 0, 0 };
+
+        if (stg == 5) {
+            // Level 5: UFO glides across sky; viruses watch in shock
+            ufo_x = (t < 360) ? (ox - 64 + t) : (ox + 340);
+            ufo_y = 40 + ((t / 8) & 1);
+            if (t > 60 && t < 300) { vir_st[0] = vir_st[1] = vir_st[2] = 2; }
+        } else if (stg == 10) {
+            // Level 10: UFO hovers over Yellow virus (ox+92), beams it up, zooms away
+            if (t < 110)      { ufo_x = ox - 64 + (t * 140) / 110; }
+            else if (t < 290) { ufo_x = ox + 76; beam_on = (t >= 130 && t < 260); vir_st[0] = vir_st[1] = vir_st[2] = 2; }
+            else              { ufo_x = ox + 76 + (t - 290) * 3; }
+            if (t >= 150 && t < 260) vir_y[COLOR_YELLOW] = 120 - ((t - 150) * 60) / 110;
+            if (t >= 260) vir_vis[COLOR_YELLOW] = false;
+        } else if (stg == 15) {
+            // Level 15: Yellow already gone; UFO abducts Blue & Red
+            vir_vis[COLOR_YELLOW] = false;
+            if (t < 100)      { ufo_x = ox - 64 + (t * 148) / 100; }
+            else if (t < 300) { ufo_x = ox + 84; beam_on = (t >= 120 && t < 270); vir_st[0] = vir_st[2] = 2; }
+            else              { ufo_x = ox + 84 + (t - 300) * 3; }
+            if (t >= 140 && t < 270) {
+                int lift = ((t - 140) * 60) / 130;
+                vir_y[COLOR_RED]  = 120 - lift;
+                vir_y[COLOR_BLUE] = 120 - lift;
+            }
+            if (t >= 270) { vir_vis[COLOR_RED] = false; vir_vis[COLOR_BLUE] = false; }
+        } else {
+            // Level 20 Ending: Falling colorful confetti ($B36C!), UFO departs, Dr. Mario celebrates!
+            vir_vis[COLOR_YELLOW] = false;
+            vir_vis[COLOR_BLUE] = false;
+            if (t < 90)       { ufo_x = ox + 44; beam_on = (t >= 20 && t < 80); vir_st[COLOR_RED] = 2; }
+            else              { ufo_x = ox + 44 + (t - 90) * 3; }
+            if (t >= 30 && t < 80) vir_y[COLOR_RED] = 120 - ((t - 30) * 60) / 50;
+            if (t >= 80) vir_vis[COLOR_RED] = false;
+
+            // Confetti shower ($B36C style)
+            static const uint8_t CONF_PAL[4] = { 0x15, 0x28, 0x21, 0x30 };
+            for (int i = 0; i < 36; ++i) {
+                int cx = (i * 29 + ((t + i * 5) >> 2)) % NES_NATIVE_W;
+                int cy = (i * 19 + t) % 210;
+                fill_rect(fb, cx, cy, 2, 2, NES_MASTER_PAL[CONF_PAL[i & 3]]);
+            }
+            // Celebrating Dr. Mario on the ground
+            ppu_draw_metasprite(fb, ((game.frame_count / 10) & 1) ? NES_MS_9 : NES_MS_8, ox + 178, 156, PAL_DRMARIO);
+            ppu_draw_text(fb, ox + 56, 28, "CONGRATULATIONS", ufo2, sky, false);
+            ppu_draw_text(fb, ox + 64, 46, "LEVEL 20 CLEAR", moon, sky, false);
+            ppu_draw_text(fb, ox + 44, 210, "THANK YOU FOR PLAYING", ufo2, hill, false);
+            if (((game.frame_count >> 4) & 1) == 0) {
+                ppu_draw_text(fb, ox + 84, 224, "PRESS START", moon, hill, false);
+            }
+        }
+
+        // Draw perched / abducted big viruses
+        int vir_x[3] = { ox + 60, ox + 92, ox + 124 };
+        int vanim = (int)((game.frame_count / 12) & 3);
+        for (int c = 0; c < 3; ++c) {
+            if (vir_vis[c]) draw_big_virus_ms(fb, vir_x[c], vir_y[c], (PillColor)c, game.frame_count, vanim, vir_st[c]);
+        }
+
+        // Draw UFO Tractor Beam (flashing every frame like NES $B5CB!)
+        if (beam_on && (game.frame_count & 1)) {
+            for (int row = 0; row < 78; ++row) {
+                int half = 8 + (row * 22) / 78;
+                fill_rect(fb, ufo_x + 28 - half, ufo_y + 22 + row, half * 2, 1, beam);
+            }
+        }
+
+        // Draw UFO Saucer (56x22) + blinking underside lights
+        if (ufo_x > -64 && ufo_x < NES_NATIVE_W + 16) {
+            fill_rect(fb, ufo_x + 16, ufo_y,      24, 6, ufo1);
+            fill_rect(fb, ufo_x + 20, ufo_y + 2,  10, 2, ufo2);
+            fill_rect(fb, ufo_x + 6,  ufo_y + 6,  44, 8, ufo3);
+            fill_rect(fb, ufo_x,      ufo_y + 10, 56, 6, ufo1);
+            fill_rect(fb, ufo_x + 8,  ufo_y + 16, 40, 4, ufo3);
+            bool alt = ((game.frame_count >> 2) & 1) != 0;
+            for (int i = 0; i < 4; ++i) {
+                uint16_t lc = ((i & 1) == (alt ? 1 : 0)) ? moon : ufo2;
+                fill_rect(fb, ufo_x + 10 + i * 11, ufo_y + 12, 4, 3, lc);
+            }
+        }
+
+        if (stg < 20) {
+            char ibuf[24];
+            snprintf(ibuf, sizeof(ibuf), "LEVEL %02d CLEAR", stg);
+            ppu_draw_text(fb, ox + 72, 212, ibuf, ufo2, hill, false);
+        }
+        return;
+    }
+
     if (game.state == STATE_OPTIONS) {
         // Build expanded Options nametable (bottle outer border extended 1 tile row down to ty=27 for arrow!)
         uint8_t nt_exp[1024];
@@ -532,6 +664,11 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         if (((game.frame_count >> 3) & 1) == 0) {
             ppu_draw_text(fb, BOTTLE_X + 12, BOTTLE_Y + 114, "START", TFT_WHITE, TFT_BLACK, true);
         }
+    }
+
+    // Blinking "DEMO" badge during Title Screen Attract-Mode Demo
+    if (game.demo_mode && ((game.frame_count >> 4) & 1) == 0) {
+        ppu_draw_text(fb, ox + 16, 16, "DEMO", NES_MASTER_PAL[0x28], TFT_BLACK, true);
     }
 }
 

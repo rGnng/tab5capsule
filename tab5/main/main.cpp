@@ -22,6 +22,7 @@ static DrMario2P      g_2p;
 static DrMarioAudio   g_audio;
 static NesPpuRenderer g_ppu;
 static uint32_t       g_saved_top_score = 10000;
+static int            g_title_idle_frames = 0;
 static int            g_opt_row     = 0;
 static int            g_num_players = 1;
 static int            g_p2_level    = 0;
@@ -113,8 +114,9 @@ static void sync_bgm() {
     switch (g_game.state) {
         case STATE_TITLE:       g_audio.set_bgm(BGM_TITLE);  break;
         case STATE_OPTIONS:     g_audio.set_bgm(BGM_SELECT); break;
-        case STATE_STAGE_CLEAR: g_audio.set_bgm(g_game.music_track == MUSIC_CHILL ? BGM_CLEAR_CHILL : BGM_CLEAR_FEVER); break;
-        case STATE_GAME_OVER:   g_audio.set_bgm(BGM_GAME_OVER); break;
+        case STATE_STAGE_CLEAR:  g_audio.set_bgm(g_game.music_track == MUSIC_CHILL ? BGM_CLEAR_CHILL : BGM_CLEAR_FEVER); break;
+        case STATE_INTERMISSION: g_audio.set_bgm(g_game.intermission_stage >= 20 ? BGM_ENDING : BGM_INTERMISSION); break;
+        case STATE_GAME_OVER:    g_audio.set_bgm(BGM_GAME_OVER); break;
         default:
             if (g_game.music_track == MUSIC_FEVER)      g_audio.set_bgm(BGM_FEVER);
             else if (g_game.music_track == MUSIC_CHILL) g_audio.set_bgm(BGM_CHILL);
@@ -248,7 +250,16 @@ static void handle_tap(int tx, int ty) {
         return;
     }
 
+    if (g_game.demo_mode) {
+        g_game.demo_mode = false;
+        g_game.state = STATE_TITLE;
+        g_title_idle_frames = 0;
+        g_audio.play_sfx(SFX_MENU_TICK);
+        return;
+    }
+
     if (g_game.state == STATE_TITLE) {
+        g_title_idle_frames = 0;
         // Top-right corner tap also opens Tab5 Options (alongside SELECT button!)
         if (nx > 256 && ny < 40) {
             g_tab5_opt_open = true;
@@ -358,7 +369,12 @@ static void handle_tap(int tx, int ty) {
         g_audio.play_sfx(SFX_MENU_START);
     } else if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20) {
         g_audio.play_sfx(SFX_MENU_START);
-        g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+        if (g_game.should_trigger_intermission()) g_game.start_intermission();
+        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+    } else if (g_game.state == STATE_INTERMISSION && g_game.state_timer >= 30) {
+        g_audio.play_sfx(SFX_MENU_START);
+        if (g_game.intermission_stage >= 20) g_game.state = STATE_OPTIONS;
+        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
     } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.state = STATE_OPTIONS;
@@ -402,7 +418,16 @@ static void handle_usb_menu_keys(uint16_t pressed) {
         return;
     }
 
+    if (g_game.demo_mode) {
+        g_game.demo_mode = false;
+        g_game.state = STATE_TITLE;
+        g_title_idle_frames = 0;
+        g_audio.play_sfx(SFX_MENU_TICK);
+        return;
+    }
+
     if (g_game.state == STATE_TITLE) {
+        g_title_idle_frames = 0;
         if (pressed & Key::Select) {
             g_tab5_opt_open = true;
             g_tab5_opt.selected_row = 0;
@@ -456,7 +481,12 @@ static void handle_usb_menu_keys(uint16_t pressed) {
 
     if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
         g_audio.play_sfx(SFX_MENU_START);
-        g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+        if (g_game.should_trigger_intermission()) g_game.start_intermission();
+        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
+    } else if (g_game.state == STATE_INTERMISSION && g_game.state_timer >= 30 && (pressed & (Key::Play | Key::Pause))) {
+        g_audio.play_sfx(SFX_MENU_START);
+        if (g_game.intermission_stage >= 20) g_game.state = STATE_OPTIONS;
+        else g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
     } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.state = STATE_OPTIONS;
@@ -592,8 +622,20 @@ extern "C" void app_main(void) {
             sync_bgm();
             g_ppu.render_2p(g_native_fb, g_2p);
         } else {
-            if (!g_tab5_opt_open) g_game.update(in);
-            if (g_game.top_score > g_saved_top_score) {
+            if (!g_tab5_opt_open) {
+                if (g_game.state == STATE_TITLE) {
+                    g_title_idle_frames++;
+                    if (g_title_idle_frames >= 720) { // ~12s idle -> Attract-Mode Demo!
+                        g_title_idle_frames = 0;
+                        g_game.start_demo();
+                    }
+                }
+                if (g_game.demo_mode) {
+                    in = g_game.compute_demo_input();
+                }
+                g_game.update(in);
+            }
+            if (!g_game.demo_mode && g_game.top_score > g_saved_top_score) {
                 save_top_score(g_game.top_score);
             }
             sync_bgm();

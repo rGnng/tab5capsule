@@ -12,6 +12,8 @@ enum BgmId : uint8_t {
     BGM_CLEAR_CHILL,
     BGM_GAME_OVER,
     BGM_VS_WIN,
+    BGM_INTERMISSION,
+    BGM_ENDING,
 };
 
 enum AudioOutMode : uint8_t {

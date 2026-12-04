@@ -243,6 +243,8 @@ int main(int argc, char** argv) {
         { "NES_BGM_CLEAR_CHILL", 10, true,  40,  6,  6, 24 },
         { "NES_BGM_GAME_OVER",   5,  true,  45, 10,  4, 24 },
         { "NES_BGM_VS_WIN",      11, true,  35,  4,  4, 16 },
+        { "NES_BGM_INTERMISSION",8,  false, 12,  0,  4, 10 },
+        { "NES_BGM_ENDING",      12, true,  55,  6, 10, 35 },
     };
 
     for (const auto& t : nes_list) {

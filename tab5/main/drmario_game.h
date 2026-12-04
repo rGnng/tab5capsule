@@ -54,6 +54,7 @@ enum GameState : uint8_t {
     STATE_FALLING,
     STATE_PAUSED,
     STATE_STAGE_CLEAR,
+    STATE_INTERMISSION,
     STATE_GAME_OVER,
 };
 
@@ -173,6 +174,23 @@ public:
     PillColor     outgoing_garbage_colors[4] = { COLOR_RED, COLOR_RED, COLOR_RED, COLOR_RED };
     int           pending_garbage = 0;
     PillColor     pending_garbage_colors[4] = { COLOR_RED, COLOR_RED, COLOR_RED, COLOR_RED };
+
+    // Intermission / Level 20 Ending & Title Attract-Mode Demo state
+    int           intermission_stage = 0; // 5, 10, 15, or 20 (Ending)
+    int           intermission_timer = 0;
+    bool          demo_mode          = false;
+    int           demo_timer         = 0;
+    int           demo_target_x      = 3;
+    int           demo_target_rot    = 0;
+    int           demo_plan_pill     = -1;
+
+    bool should_trigger_intermission() const {
+        return !demo_mode && speed != SPEED_LOW &&
+               (level == 5 || level == 10 || level == 15 || level == 20);
+    }
+    void start_intermission();
+    void start_demo();
+    InputState compute_demo_input();
 
     void nes_lfsr_step();
     void generate_capsule_sequence();
