@@ -168,7 +168,7 @@ static const uint16_t PAL_BIG_BLUE[4]   = { 0, NES_MASTER_PAL[0x30], NES_MASTER_
 static const uint16_t PAL_BIG_RED[4]    = { 0, NES_MASTER_PAL[0x30], NES_MASTER_PAL[0x15], NES_MASTER_PAL[0x0F] };
 
 static void draw_big_virus_ms(uint16_t* fb, int x, int y, PillColor col, uint32_t frame, int anim_idx, int vstate) {
-    if (vstate >= 4) return;
+    if (vstate == 4) return;
     if (vstate == 3) {
         // Exact NES vanish poof metasprite ($33 = NES_MS_51)
         const uint16_t* pal = (col == COLOR_YELLOW) ? PAL_BIG_YELLOW
@@ -177,25 +177,35 @@ static void draw_big_virus_ms(uint16_t* fb, int x, int y, PillColor col, uint32_
         return;
     }
     static const int DANCE_SEQ[4] = { 0, 1, 0, 2 };
-    bool shocked = (vstate == 1 || vstate == 2);
+    bool laughing = (vstate == 5);
+    bool shocked  = (vstate == 1 || vstate == 2);
     // Exact NES: state 1 (bounce) holds shocked frame 0; state 2 toggles every 4 frames ($43 & 4)
     int step = shocked ? (vstate == 1 ? 0 : ((frame >> 2) & 1)) : DANCE_SEQ[anim_idx & 3];
 
-    if (col == COLOR_YELLOW) {
-        const NesMetasprite& ms = shocked
-            ? (step ? NES_MS_45 : NES_MS_44)
-            : (step == 0 ? NES_MS_35 : (step == 1 ? NES_MS_36 : NES_MS_37));
-        ppu_draw_metasprite(fb, ms, x, y, PAL_BIG_YELLOW);
+    if (col == COLOR_RED) {
+        // Exact NES $A26F (dance 35/36/37), $8B46 (shocked 44/45), $A11B (Game Over laugh 35/19 @ frame>>3)
+        const NesMetasprite& ms = laughing
+            ? (((frame >> 3) & 1) ? NES_MS_19 : NES_MS_35)
+            : (shocked
+                ? (step ? NES_MS_45 : NES_MS_44)
+                : (step == 0 ? NES_MS_35 : (step == 1 ? NES_MS_36 : NES_MS_37)));
+        ppu_draw_metasprite(fb, ms, x, y, PAL_BIG_RED);
     } else if (col == COLOR_BLUE) {
-        const NesMetasprite& ms = shocked
-            ? (step ? NES_MS_47 : NES_MS_46)
-            : (step == 0 ? NES_MS_38 : (step == 1 ? NES_MS_39 : NES_MS_40));
+        // Exact NES $A273 (dance 38/39/40), $8BD5 (shocked 46/47), $A11D (Game Over laugh 38/21 @ frame>>2)
+        const NesMetasprite& ms = laughing
+            ? (((frame >> 2) & 1) ? NES_MS_21 : NES_MS_38)
+            : (shocked
+                ? (step ? NES_MS_47 : NES_MS_46)
+                : (step == 0 ? NES_MS_38 : (step == 1 ? NES_MS_39 : NES_MS_40)));
         ppu_draw_metasprite(fb, ms, x, y, PAL_BIG_BLUE);
     } else {
-        const NesMetasprite& ms = shocked
-            ? (step ? NES_MS_49 : NES_MS_48)
-            : (step == 0 ? NES_MS_41 : (step == 1 ? NES_MS_42 : NES_MS_43));
-        ppu_draw_metasprite(fb, ms, x, y, PAL_BIG_RED);
+        // Exact NES $A277 (dance 41/42/43), $8AB7 (shocked 48/49), $A119 (Game Over laugh 41/20 @ frame>>2)
+        const NesMetasprite& ms = laughing
+            ? (((frame >> 2) & 1) ? NES_MS_20 : NES_MS_41)
+            : (shocked
+                ? (step ? NES_MS_49 : NES_MS_48)
+                : (step == 0 ? NES_MS_41 : (step == 1 ? NES_MS_42 : NES_MS_43)));
+        ppu_draw_metasprite(fb, ms, x, y, PAL_BIG_YELLOW);
     }
 }
 
@@ -383,17 +393,11 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
 
     // Magnifying glass 3-frame dancing / 16px jumping ($A24B) / 2-frame shocked / Game Over laughing ($8C38)
     for (int col = 0; col < 3; ++col) {
-        if (game.big_virus_state[col] >= 4) continue;
+        if (game.state != STATE_GAME_OVER && game.big_virus_state[col] >= 4) continue;
         int vx = 0, vy = 0;
         game.get_big_virus_pos(col, vx, vy);
-        int vstate = game.big_virus_state[col];
+        int vstate = (game.state == STATE_GAME_OVER) ? 5 : game.big_virus_state[col];
         int anim_i = game.big_virus_anim;
-        if (game.state == STATE_GAME_OVER) {
-            // Exact NES $8C38: big viruses stop orbiting and laugh rapidly
-            int laugh_shift = (col == COLOR_RED) ? 3 : 2;
-            vstate = ((game.frame_count >> laugh_shift) & 1) ? 2 : 0;
-            anim_i = 0;
-        }
         draw_big_virus_ms(fb, ox + vx, vy, (PillColor)col, game.frame_count, anim_i, vstate);
     }
 
