@@ -548,8 +548,9 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
     ppu_draw_metasprite(fb, *dr_ms, ox + 192, 75, PAL_DRMARIO);
 
     // Next capsule held in Dr. Mario's hand ($A41B[0]=190, $A435[0]+1=70)
+    // Kept visible on Stage Clear (standing pose); hidden only on Game Over (shocked hands raised)
     if ((game.state != STATE_THROWING || game.dr_pose == 0) &&
-        game.state != STATE_STAGE_CLEAR && game.state != STATE_GAME_OVER) {
+        game.state != STATE_GAME_OVER) {
         if (game.state != STATE_THROWING || game.throw_idx >= 23) {
             ppu_draw_bottle_cell(fb, ox + 190, 70, CELL_PILL_LEFT,  game.next_c1, game.frame_count);
             ppu_draw_bottle_cell(fb, ox + 198, 70, CELL_PILL_RIGHT, game.next_c2, game.frame_count);
