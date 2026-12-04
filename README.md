@@ -1,6 +1,6 @@
 # Tab5Capsule
 
-A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host), complete with standalone ROM asset extraction & audio conversion tools.
+A clean-room C++ recreation of **NES Dr. Mario** for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host), complete with standalone ROM asset extraction & audio conversion tools.
 
 ## Screenshots
 
@@ -35,7 +35,7 @@ These screenshots document the integer-scaling renderer, the Tab5 system menu, t
     <td width="50%" valign="top" align="center">
       <strong>1P Gameplay</strong><br><br>
       <img src="docs/screenshots/05_gameplay.png" alt="1P Gameplay" width="100%"><br>
-      <sub>1P gameplay running the bit-exact 6502 engine: animated big-virus radar (left), active bottle with added <strong>Ghost piece projection</strong> for Hard Drop targeting (center), and Dr. Mario next-capsule throw preview, score, and virus counter (right).</sub>
+      <sub>1P gameplay running the C++ recreation engine: animated big-virus radar (left), active bottle with added <strong>Ghost piece projection</strong> for Hard Drop targeting (center), and Dr. Mario next-capsule throw preview, score, and virus counter (right).</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <strong>Stage 1 Clear</strong><br><br>
@@ -51,10 +51,10 @@ These screenshots document the integer-scaling renderer, the Tab5 system menu, t
 
 ## Features
 
-- **Bit-Exact 6502 Gameplay Engine (1P & 2P VS)**
-  - Authentic 16-bit LFSR RNG, 128-capsule ring buffer, exact virus generator with level height caps and distance-2 neighbor conflict avoidance, 55-entry gravity speed table, 16f/6f DAS with wall charge, left wall-kick & left-hold rotation shift, exact 22-step capsule throw arc, and 16px big-virus bounce animation.
+- **Faithful 1P & 2P VS Gameplay Engine**
+  - Authentic 16-bit LFSR RNG, 128-capsule ring buffer, virus generator with level height caps and distance-2 neighbor conflict avoidance, 55-entry gravity speed table, 16f/6f DAS with wall charge, left wall-kick & left-hold rotation shift, 22-step capsule throw arc, big-virus bounce/extinct/laugh animations, UFO intermission cutscenes (Levels 5/10/15/20), and Title Screen attract-mode demo.
   - Full **2P VS** mode with shared 128-capsule ring, mirrored same-level virus boards, 2/3/4-match combo garbage attacks, and 3-crown match rules.
-  - Modern quality-of-life additions: **Ghost piece projection** and **Hard Drop** with authentic NES 2C02 OAM `Y+1` landing pop.
+  - Modern quality-of-life tweaks: **Ghost piece projection**, **Hard Drop** with landing pop, faster cascade drop speed, and quiet virus-shock animations.
 - **Locked 60 FPS Direct MIPI-DSI Rendering (1280×720)**
   - Composes in a native `320×240` SRAM framebuffer (256×240 center stage + seamless 4-tile ROM-textured checkerboard wings) and expands `4×3` directly into the `720×1280` hardware DPI framebuffer with dirty-column skipping.
 - **Seamless-Looping NES 2A03 & SNES SPC700 Audio**
