@@ -447,6 +447,9 @@ void DrMarioGame::lock_capsule() {
     chain_combo = 0;
     combo_matches = 0;
     emit_sfx(SFX_LAND);
+    if ((pills_dropped % 10) == 0 && (pills_dropped / 10) <= 49) {
+        emit_sfx(SFX_SPEED_UP); // Exact NES $8F4A: $06F1 = 0x06 every 10 capsules (cap $31)
+    }
 
     int cleared = find_and_mark_matches();
     if (cleared > 0) {
@@ -612,8 +615,10 @@ void DrMarioGame::update(const InputState& in) {
     // Runs during Stage Clear too ($9672: jsr $B66E -> $87B2 -> $89E4) so the final virus vanishes!
     if (state == STATE_THROWING || state == STATE_PLAYING || state == STATE_CLEARING ||
         state == STATE_FALLING || state == STATE_STAGE_CLEAR) {
+        // Exact NES $DB2D tempo divider ($067E + 1): Fever/Off = 12f, Chill = 14f
+        int beat_frames = (music_track == MUSIC_CHILL) ? 14 : 12;
         big_virus_tick++;
-        if (big_virus_tick >= 8) {
+        if (big_virus_tick >= beat_frames) {
             big_virus_tick = 0;
             big_virus_anim = (big_virus_anim + 1) & 3;
             bool any_reacting = (big_virus_state[0] >= 1 && big_virus_state[0] <= 3) ||

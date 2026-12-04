@@ -170,10 +170,10 @@ static const uint16_t PAL_BIG_RED[4]    = { 0, NES_MASTER_PAL[0x30], NES_MASTER_
 static void draw_big_virus_ms(uint16_t* fb, int x, int y, PillColor col, uint32_t frame, int anim_idx, int vstate) {
     if (vstate >= 4) return;
     if (vstate == 3) {
-        // Vanish poof flash ($33): 3x3 sparkle burst
-        if ((frame & 1) == 0) {
-            ppu_draw_bottle_cell(fb, x + 8, y + 8, CELL_CLEARING, col, frame);
-        }
+        // Exact NES vanish poof metasprite ($33 = NES_MS_51)
+        const uint8_t* pal = (col == COLOR_YELLOW) ? PAL_BIG_YELLOW
+                           : ((col == COLOR_BLUE) ? PAL_BIG_BLUE : PAL_BIG_RED);
+        ppu_draw_metasprite(fb, NES_MS_51, x, y, pal);
         return;
     }
     static const int DANCE_SEQ[4] = { 0, 1, 0, 2 };
@@ -397,9 +397,11 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         draw_big_virus_ms(fb, ox + vx, vy, (PillColor)col, game.frame_count, anim_i, vstate);
     }
 
-    // Dr. Mario lab window metasprite ($89C6: X=192, Y=75, pose $7E = 0/1/2)
+    // Dr. Mario lab window metasprite ($89C6: X=192, Y=75, pose $7E = 0/1/2; Game Over $87CC = $32)
     const NesMetasprite* dr_ms = &NES_MS_10;
-    if (game.state == STATE_STAGE_CLEAR) {
+    if (game.state == STATE_GAME_OVER) {
+        dr_ms = &NES_MS_50;
+    } else if (game.state == STATE_STAGE_CLEAR) {
         dr_ms = ((game.frame_count / 12) & 1) ? &NES_MS_9 : &NES_MS_8;
     } else if (game.state == STATE_THROWING) {
         dr_ms = (game.dr_pose == 1) ? &NES_MS_11 : ((game.dr_pose == 2) ? &NES_MS_12 : &NES_MS_10);

@@ -65,6 +65,7 @@ enum SoundEvent : uint8_t {
     SFX_CLEAR,
     SFX_VIRUS_CLEAR,
     SFX_VIRUS_EXTINCT,
+    SFX_SPEED_UP,
     SFX_FALL,
     SFX_STAGE_CLEAR,
     SFX_GAME_OVER,
