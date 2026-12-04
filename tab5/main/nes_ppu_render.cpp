@@ -292,10 +292,8 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         ppu_draw_metasprite(fb, (title_anim & 1) ? NES_MS_74 : NES_MS_73, ox + 44, 167, PAL_DRMARIO);
         draw_big_virus_ms(fb, ox + 192, 176, COLOR_BLUE, game.frame_count, title_anim, 0);
 
-        // Blinking heart cursor next to "1 PLAYER GAME" (y=168) or "2 PLAYER GAME" (y=184)
-        if ((game.frame_count / 14) & 1) {
-            draw_nes_heart(fb, ox + 64, num_players == 2 ? 184 : 168, NES_MASTER_PAL[0x15]);
-        }
+        // Exact NES Title 1P/2P heart cursor ($98EF: X=0x45=69, Y=$A281+1 = 168/184, MS $21 = tile 0x29 SP1)
+        ppu_draw_tile(fb, NES_CHR_BANK2, 0x29, ox + 69, num_players == 2 ? 184 : 168, PAL_BIG_RED, true);
         return;
     }
 
