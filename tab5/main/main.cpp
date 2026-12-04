@@ -23,6 +23,8 @@ static DrMarioAudio   g_audio;
 static NesPpuRenderer g_ppu;
 static uint32_t       g_saved_top_score = 10000;
 static int            g_title_idle_frames = 0;
+static int            g_blackout_frames   = 0;
+static int            g_last_scene_key    = -1;
 static int            g_opt_row     = 0;
 static int            g_num_players = 1;
 static int            g_p2_level    = 0;
@@ -641,7 +643,22 @@ extern "C" void app_main(void) {
         }
         prev_touch_mask = curr_touch_mask;
 
-        if (g_in_2p_match) {
+        // Authentic NES PPU screen-blanking blackout (~14 frames / 230ms) on major scene transitions
+        int scene_key = g_in_2p_match ? 400
+                      : (g_game.state == STATE_TITLE        ? 0
+                      : (g_game.state == STATE_OPTIONS      ? 1
+                      : (g_game.state == STATE_INTERMISSION ? (300 + g_game.intermission_stage)
+                      : (200 + g_game.level + (g_game.demo_mode ? 500 : 0)))));
+        if (g_last_scene_key >= 0 && scene_key != g_last_scene_key) {
+            g_blackout_frames = 14;
+        }
+        g_last_scene_key = scene_key;
+
+        if (g_blackout_frames > 0) {
+            g_blackout_frames--;
+            sync_bgm();
+            memset(g_native_fb, 0, NES_NATIVE_W * NES_NATIVE_H * sizeof(uint16_t));
+        } else if (g_in_2p_match) {
             g_2p.update(in, in2);
             sync_bgm();
             g_ppu.render_2p(g_native_fb, g_2p);
