@@ -10,7 +10,7 @@ idf_component_register(
         "keyboard_hid.cpp"
         "gamepad_protocol.cpp"
     INCLUDE_DIRS "."
-    REQUIRES M5Unified M5GFX nvs_flash esp_timer driver
+    REQUIRES nvs_flash esp_timer driver
     PRIV_REQUIRES espressif__usb espressif__usb_host_hid hal esp_hw_support esp_mm esp_driver_i2s
 )
 set_source_files_properties("main.cpp" "nes_ppu_render.cpp" PROPERTIES COMPILE_OPTIONS "-O3")

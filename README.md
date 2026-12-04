@@ -87,7 +87,7 @@ clang++ -O2 -std=c++17 $(pkg-config --cflags --libs libgme) \
   --out-dir tab5/main
 ```
 
-This generates `tab5/main/nes_music_adpcm.h` (and `tab5/main/nes_sfx_pcm.h` if SFX export is enabled) locally in `tab5/main/`.
+This generates both `tab5/main/nes_music_adpcm.h` (BGM) and `tab5/main/nes_sfx_pcm.h` (all 8 NES 2A03 SFX) locally in `tab5/main/`. When `--spc` is omitted, SNES track symbols alias cleanly to the NES tracks so firmware builds without an SNES dump.
 
 ### Step 3 — Run the Automated E2E Test Suite (Optional)
 
@@ -113,7 +113,7 @@ idf.py build
 idf.py -p /dev/cu.usbmodem1101 flash
 ```
 
-> **Note on ESP32-P4 Chip Revision:** `tab5/sdkconfig.defaults` sets `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_1=y` for Tab5 rev v1.3 boards, and `tab5/partitions.csv` allocates an 8 MB `factory` app partition out of the 16 MB flash.
+> **Note on Dependencies & ESP32-P4 Chip Revision:** `M5Unified`, `M5GFX`, `espressif/usb`, and `espressif/usb_host_hid` are fetched automatically by ESP-IDF Component Manager via `tab5/main/idf_component.yml`. `tab5/sdkconfig.defaults` sets `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_1=y` for Tab5 rev v1.3 boards, and `tab5/partitions.csv` allocates an 8 MB `factory` app partition out of the 16 MB flash.
 
 ### Optional — Build & Run Desktop SDL2 Preview
 
