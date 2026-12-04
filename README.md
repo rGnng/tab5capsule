@@ -1,6 +1,6 @@
 # Tab5Capsule
 
-A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host), complete with a native macOS SDL2 preview and standalone ROM asset extraction & audio conversion tools.
+A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host), complete with standalone ROM asset extraction & audio conversion tools.
 
 ## Screenshots
 
@@ -47,7 +47,6 @@ This repository contains **source code and extraction tools only** — no copyri
 - **ESP-IDF v5.5.6** (configured for `esp32p4`)
 - **Python 3** with `Pillow` (`pip install pillow`)
 - **C++17 compiler** (`clang++` or `g++`) and **`libgme`** (`brew install game-music-emu` on macOS, or `apt install libgme-dev` on Linux)
-- **SDL2** (optional, for the native macOS/Linux desktop preview: `brew install sdl2`)
 - **M5Unified, M5GFX & ESP-IDF USB Host** — automatically fetched by ESP-IDF Component Manager via `tab5/main/idf_component.yml`
 
 ### Step 1 — Extract NES Graphics, Nametables, Palettes & NSF
@@ -115,32 +114,14 @@ idf.py -p /dev/cu.usbmodem1101 flash
 
 > **Note on Dependencies & ESP32-P4 Chip Revision:** `M5Unified`, `M5GFX`, `espressif/usb`, and `espressif/usb_host_hid` are fetched automatically by ESP-IDF Component Manager via `tab5/main/idf_component.yml`. `tab5/sdkconfig.defaults` sets `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_1=y` for Tab5 rev v1.3 boards, and `tab5/partitions.csv` allocates an 8 MB `factory` app partition out of the 16 MB flash.
 
-### Optional — Build & Run Desktop SDL2 Preview
-
-```bash
-clang++ -O2 -std=c++17 -Itab5/main $(sdl2-config --cflags) \
-  mac_preview/preview_main.cpp \
-  tab5/main/drmario_game.cpp \
-  tab5/main/nes_ppu_render.cpp \
-  $(sdl2-config --libs) \
-  -o mac_preview/drmario_preview
-
-./mac_preview/drmario_preview
-```
-
 ---
 
 ## Controls
 
-### M5Stack Tab5
 - **Title Screen:** Tap `1 PLAYER GAME` / `2 PLAYER GAME`, or press `SELECT` on a USB controller (or tap the top-right corner) to open **Tab5 Options**.
 - **Options Screen:** Tap or use D-Pad to adjust Level, Speed, and Music; press `Down` or tap the blinking `▼` arrow to flip to **Page 2** (`SOUND SOURCE: NES / SNES`).
-- **1P Gameplay (Touch):** Left side = D-Pad (top = Hard Drop, bottom = Soft Drop, left/right = Move); Right side = Rotate CCW / CW; Top-right = Pause.
+- **1P Gameplay (Touch / USB):** Left side = D-Pad (top = Hard Drop, bottom = Soft Drop, left/right = Move); Right side = Rotate CCW / CW; Top-right = Pause.
 - **2P Gameplay (Touch / USB):** Split-screen multi-touch (left half = P1, right half = P2), or USB Gamepad (P1) + USB Keyboard / Touch (P2).
-
-### Desktop Preview
-- **1P:** Arrow keys / `WASD` to move & soft drop, `Z` / `X` to rotate, `Space` / `Up` for hard drop, `P` to pause, `Enter` to confirm, `Esc` to return.
-- **2P:** P1 = `A/D/S` + `Q/E` rotate + `W`/`LShift`/`F` hard drop; P2 = `Arrows` + `Z/X` rotate + `Up`/`Space`/`RShift` hard drop.
 
 ---
 

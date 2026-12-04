@@ -14,7 +14,6 @@ tab5/main/drmario_prg.bin
 tab5/main/drmario.nsf
 tab5/tools/nes_music_convert
 tab5/tests/e2e_test
-mac_preview/drmario_preview
 
 # ESP-IDF build artifacts & local dependencies
 tab5/build/
