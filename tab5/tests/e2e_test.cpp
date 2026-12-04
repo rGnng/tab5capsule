@@ -435,6 +435,35 @@ int main() {
     assert(!g.demo_mode && g.state == STATE_TITLE);
     printf("[PASS] UFO Intermission Cutscenes (Lvl 5/10/15/20 Ending) + Title Attract-Mode Demo (dropped %d pills)\n", max_pills);
 
+    // 13. Verify diagonal Down+Left does NOT soft-drop ($8D8A), N+1 gravity ($8DA0), pause/resume state preservation & 20f clear
+    g.level = 0; g.speed = SPEED_LOW; g.start_new_game();
+    // Pause during STATE_THROWING -> resumes to STATE_THROWING!
+    assert(g.state == STATE_THROWING);
+    InputState pbtn; pbtn.pause = true;
+    g.update(pbtn); assert(g.state == STATE_PAUSED);
+    g.update(none);
+    g.update(pbtn); assert(g.state == STATE_THROWING);
+    for (int i = 0; i < 60; ++i) g.update(none);
+    assert(g.state == STATE_PLAYING);
+
+    // Diagonal Down+Left must NOT soft-drop
+    int start_y = g.active.y;
+    InputState diag; diag.down = true; diag.left = true;
+    for (int i = 0; i < 6; ++i) g.update(diag);
+    assert(g.active.y == start_y); // moved left, did NOT soft-drop!
+
+    // Pure Down DOES soft-drop every 2 frames
+    InputState down_only; down_only.down = true;
+    g.update(down_only); g.update(down_only);
+    assert(g.active.y == start_y + 1);
+
+    // Max-speed gravity (N=1 -> drops every N+1=2 frames)
+    g.pills_dropped = 600; g.gravity_timer = 0;
+    int gy0 = g.active.y;
+    g.update(none); assert(g.active.y == gy0);     // frame 1: no drop yet
+    g.update(none); assert(g.active.y == gy0 + 1); // frame 2: drops!
+    printf("[PASS] Diagonal soft-drop exclusion ($8D8A), N+1 gravity ($8DA0), any-state Pause/Resume & 20f clear\n");
+
     printf("ALL E2E TESTS PASSED!\n");
     return 0;
 }

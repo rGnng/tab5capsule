@@ -100,7 +100,10 @@ static void sync_bgm() {
         if (g_2p.paused) { g_audio.set_muted(true); return; }
         g_audio.set_muted(false);
         if (g_2p.round_winner >= 0) {
-            g_audio.set_bgm(BGM_VS_WIN); // Exact NES $95D6: $06F5 = 0x0B
+            // Exact NES: round win = $06F5=11 (BGM_VS_WIN); 3-crown match win ($B2CF) = Stage Clear BGM
+            g_audio.set_bgm(g_2p.match_over
+                ? (g_game.music_track == MUSIC_CHILL ? BGM_CLEAR_CHILL : BGM_CLEAR_FEVER)
+                : BGM_VS_WIN);
         } else if (g_game.music_track == MUSIC_FEVER) g_audio.set_bgm(BGM_FEVER);
         else if (g_game.music_track == MUSIC_CHILL)   g_audio.set_bgm(BGM_CHILL);
         else                                          g_audio.set_bgm(BGM_NONE);
@@ -365,7 +368,7 @@ static void handle_tap(int tx, int ty) {
     }
 
     if (g_game.state == STATE_PAUSED) {
-        g_game.state = STATE_PLAYING;
+        g_game.state = g_game.pre_pause_state;
         g_audio.play_sfx(SFX_MENU_START);
     } else if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20) {
         g_audio.play_sfx(SFX_MENU_START);

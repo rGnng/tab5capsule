@@ -538,11 +538,10 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
     }
 
     // Dr. Mario lab window metasprite ($89C6: X=192, Y=75, pose $7E = 0/1/2; Game Over $87CC = $32)
+    // On 1P Stage Clear, original NES keeps Dr. Mario standing (NES_MS_10).
     const NesMetasprite* dr_ms = &NES_MS_10;
     if (game.state == STATE_GAME_OVER) {
         dr_ms = &NES_MS_50;
-    } else if (game.state == STATE_STAGE_CLEAR) {
-        dr_ms = ((game.frame_count / 12) & 1) ? &NES_MS_9 : &NES_MS_8;
     } else if (game.state == STATE_THROWING) {
         dr_ms = (game.dr_pose == 1) ? &NES_MS_11 : ((game.dr_pose == 2) ? &NES_MS_12 : &NES_MS_10);
     }
@@ -636,8 +635,13 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         uint16_t cyan = NES_MASTER_PAL[0x2C]; // Cyan inner rim
         uint16_t yel  = NES_MASTER_PAL[0x28]; // Solid NES yellow card fill
 
-        // Clear bottle interior behind card & START prompt
-        fill_rect(fb, BOTTLE_X, BOTTLE_Y, 64, 128, TFT_BLACK);
+        // Clear bottle interior behind card & START prompt:
+        // On Game Over, preserve row 0 (BOTTLE_Y..BOTTLE_Y+7) so the jammed capsule at the bottle neck stays visible!
+        if (game.state == STATE_GAME_OVER) {
+            fill_rect(fb, BOTTLE_X, BOTTLE_Y + 8, 64, 120, TFT_BLACK);
+        } else {
+            fill_rect(fb, BOTTLE_X, BOTTLE_Y, 64, 128, TFT_BLACK);
+        }
 
         // Double-framed rounded NES card: 2px Magenta -> 1px Black -> 1px Cyan -> 1px Black -> Yellow fill
         fill_rect(fb, bx, by, bw, bh, mag);

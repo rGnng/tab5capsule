@@ -549,7 +549,7 @@ void DrMarioGame::lock_capsule() {
     int cleared = find_and_mark_matches();
     if (cleared > 0) {
         state = STATE_CLEARING;
-        state_timer = 18;
+        state_timer = 20; // Exact NES 20-frame clear flash
     } else {
         spawn_next_capsule();
     }
@@ -763,13 +763,15 @@ void DrMarioGame::update(const InputState& in) {
 
     if (state == STATE_PAUSED) {
         if (pause_pressed) {
-            state = STATE_PLAYING;
+            state = pre_pause_state;
             emit_sfx(SFX_MENU_START); // Exact NES $8684: $06F1 = 1
         }
         return;
     }
 
-    if (state == STATE_PLAYING && pause_pressed) {
+    if ((state == STATE_THROWING || state == STATE_PLAYING ||
+         state == STATE_CLEARING || state == STATE_FALLING) && pause_pressed) {
+        pre_pause_state = state;
         state = STATE_PAUSED;
         emit_sfx(SFX_MENU_START); // Exact NES $8684: $06F1 = 1
         return;
@@ -871,7 +873,8 @@ void DrMarioGame::update(const InputState& in) {
                 break;
             }
 
-            if (in.down) {
+            // Exact NES $8D86..$8D8C: soft-drop ONLY when Down is held alone (no Left/Right)!
+            if (in.down && !in.left && !in.right) {
                 soft_drop_timer++;
                 if (soft_drop_timer >= 2) {
                     soft_drop_timer = 0;
@@ -881,7 +884,8 @@ void DrMarioGame::update(const InputState& in) {
             } else {
                 soft_drop_timer = 0;
                 gravity_timer++;
-                if (gravity_timer >= get_gravity_frames()) {
+                // Exact NES $8DA0 (cmp $92; bcs): drops every (table[idx] + 1) frames!
+                if (gravity_timer > get_gravity_frames()) {
                     gravity_timer = 0;
                     if (!try_move(0, 1)) lock_capsule();
                 }
@@ -914,7 +918,7 @@ void DrMarioGame::update(const InputState& in) {
                     int cleared = find_and_mark_matches();
                     if (cleared > 0) {
                         state = STATE_CLEARING;
-                        state_timer = 18;
+                        state_timer = 20; // Exact NES 20-frame clear flash
                     } else {
                         // Exact NES sub_9C03: if combo_matches >= 2, queue outgoing 2P garbage!
                         if (two_player_mode && combo_matches >= 2) {
@@ -1032,8 +1036,6 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
         p[1].prev_pause = in2.pause;
         if (p1_pause || p2_pause) {
             paused = false;
-            p[0].state = STATE_PLAYING;
-            p[1].state = STATE_PLAYING;
             p[0].emit_sfx(SFX_MENU_START);
         }
         return;

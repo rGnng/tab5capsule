@@ -104,7 +104,8 @@ public:
     PillColor     next_c2 = COLOR_BLUE;
 
     GameState     state       = STATE_TITLE;
-    int           level       = 0;        // 0..20
+    GameState     pre_pause_state = STATE_PLAYING;
+    int           level       = 0;        // 0..99
     SpeedSetting  speed       = SPEED_MED;
     MusicTrack    music_track = MUSIC_FEVER;
     StyleMode     art_style   = STYLE_NES;
