@@ -4,19 +4,21 @@ A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack T
 
 ## Screenshots
 
+The screenshots below are included for technical documentation and commentary to illustrate the integer-scaling renderer, custom M5Stack Tab5 system menu, extended options pages, and gameplay engine running on hardware using user-extracted assets.
+
 | Title Screen | Tab5 System Options |
 | :---: | :---: |
-| ![Title Screen](docs/screenshots/01_title.png) | ![Tab5 System Options](docs/screenshots/02_tab5_options.png) |
+| ![Title Screen](docs/screenshots/01_title.png)<br>*Integer-scaled `320×240 → 1280×720` output (`4×` horizontal, `3×` vertical): the `256×240` NES viewport is scaled `4×` horizontally (`1024×720`) rather than stretched `5×` across the full width, preserving authentic 4:3 pixel proportions flanked by seamless ROM-textured checkerboard wings.* | ![Tab5 System Options](docs/screenshots/02_tab5_options.png)<br>*Press **`SELECT`** on a USB controller (or tap the top-right corner) on the Title Screen to open **Tab5 System Options**: adjust Volume, Brightness, 0°/180° Rotation, 500 mA Battery Charging, Audio Output (Auto / Speaker / Headphone), and view live USB Host status.* |
 
 | Options Screen (Page 1) | Options Screen (Page 2 — Sound Source) |
 | :---: | :---: |
-| ![Options Page 1](docs/screenshots/03_options_page1.png) | ![Options Page 2](docs/screenshots/04_options_page2.png) |
+| ![Options Page 1](docs/screenshots/03_options_page1.png)<br>*Standard Virus Level, Speed, and Music selection inside an expanded bottle contour, with a blinking `▼` indicator at the bottom signaling Page 2.* | ![Options Page 2](docs/screenshots/04_options_page2.png)<br>*Custom Page 2 (`▲` to return) allowing live switching between original **NES** 2A03 and optional **SNES** SPC700 music, saved to NVS.* |
 
 | 1P Gameplay | Stage 1 Clear |
 | :---: | :---: |
-| ![1P Gameplay](docs/screenshots/05_gameplay.png) | ![Stage 1 Clear](docs/screenshots/06_stage_clear.png) |
+| ![1P Gameplay](docs/screenshots/05_gameplay.png)<br>*1P gameplay running the bit-exact 6502 engine: animated big-virus radar (left), active bottle with added **Ghost piece projection** for Hard Drop targeting (center), and Dr. Mario next-capsule throw preview, score, and virus counter (right).* | ![Stage 1 Clear](docs/screenshots/06_stage_clear.png)<br>*Stage 1 Clear overlay triggered when all bottle viruses are eliminated, displaying the `STAGE CLEAR` / `TRY NEXT` prompt alongside the looping victory track before advancing to the next stage.* |
 
-> *Dr. Mario and Nintendo® are intellectual property and registered trademarks of Nintendo Co., Ltd.*
+> *Dr. Mario and Nintendo® are intellectual property and registered trademarks of Nintendo Co., Ltd. Screenshots are shown solely for technical commentary and demonstration of the open-source engine and hardware renderer.*
 
 ---
 
