@@ -4,7 +4,7 @@ A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack T
 
 ## Screenshots
 
-The screenshots below are included for technical documentation and commentary to illustrate the integer-scaling renderer, custom M5Stack Tab5 system menu, extended options pages, and gameplay engine running on hardware using user-extracted assets.
+These screenshots document the integer-scaling renderer, the Tab5 system menu, the extended options pages, and gameplay running on an M5Stack Tab5. The original *Dr. Mario* artwork shown, including the title logo and character sprites, was rendered from asset files extracted locally from a user-supplied ROM. The PNGs in this repository are documentation captures. The firmware build uses the locally generated asset files.
 
 <table>
   <tr>
