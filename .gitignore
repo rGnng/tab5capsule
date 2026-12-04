@@ -1,0 +1,29 @@
+# Never commit ROM dumps, extracted copyrighted assets, or built firmware!
+*.nes
+*.sfc
+*.smc
+*.spc
+*.nsf
+*.bin
+*.ppm
+tab5/main/nes_rom_assets.h
+tab5/main/nes_logo_data.h
+tab5/main/nes_music_adpcm.h
+tab5/main/nes_sfx_pcm.h
+tab5/main/drmario_prg.bin
+tab5/main/drmario.nsf
+tab5/tools/nes_music_convert
+tab5/tests/e2e_test
+mac_preview/drmario_preview
+
+# ESP-IDF build artifacts & local dependencies
+tab5/build/
+tab5/managed_components/
+tab5/sdkconfig
+tab5/sdkconfig.old
+tab5/dependencies.lock
+
+# OS / editor noise
+.DS_Store
+*.o
+*.d

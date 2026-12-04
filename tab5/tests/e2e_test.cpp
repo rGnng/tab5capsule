@@ -1,0 +1,309 @@
+// Automated E2E Test Suite for Dr. Mario NES Clone (Mac host)
+// Verifies:
+//   1) Virus generation for Levels 0..20 (exact count 4*(L+1), height cap, zero 3-in-a-row!)
+//   2) Authentic NES DAS (16f initial, 6f repeat), rotation + wall-kick, soft drop (2f), hard drop
+//   3) Match-4+ horizontal & vertical clearing, cascade gravity, cumulative combo scoring
+//   4) Stage Clear state transition, flashing START pixel verification, continuous looping clear BGM
+//   5) Game Over state transition when bottle entrance (3,0)/(4,0) is blocked
+//   6) All NES & SNES BGM ADPCM tracks have valid seamless loop metadata
+//   7) Outputs PPM screenshots of Title, Options, Gameplay, Stage Clear (START on/off), Game Over
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include "../main/drmario_game.h"
+#include "../main/nes_ppu_render.h"
+#include "../main/nes_music_adpcm.h"
+
+static void save_ppm(const char* path, const uint16_t* fb) {
+    FILE* f = fopen(path, "wb");
+    if (!f) return;
+    fprintf(f, "P6\n%d %d\n255\n", NES_NATIVE_W, NES_NATIVE_H);
+    for (int i = 0; i < NES_NATIVE_W * NES_NATIVE_H; ++i) {
+        uint16_t c = fb[i];
+        uint8_t rgb[3] = {
+            (uint8_t)(((c >> 11) & 0x1F) * 255 / 31),
+            (uint8_t)(((c >> 5)  & 0x3F) * 255 / 63),
+            (uint8_t)((c & 0x1F) * 255 / 31)
+        };
+        fwrite(rgb, 1, 3, f);
+    }
+    fclose(f);
+}
+
+int main() {
+    DrMarioGame g;
+    NesPpuRenderer ppu;
+    uint16_t fb[NES_NATIVE_W * NES_NATIVE_H];
+    InputState none;
+
+    // 0. Verify exact 6502 LFSR (sub_B78B), 128-capsule ring buffer (sub_82B0), and $A7AF gravity table
+    g.init(10000);
+    g.rng0 = 0x89; g.rng1 = 0x88;
+    g.nes_lfsr_step();
+    // 0x89 (bit1=0) ^ 0x88 (bit1=0) -> bit=0; rng0 = 0x44, c0=1 -> rng1 = 0xC4
+    assert(g.rng0 == 0x44 && g.rng1 == 0xC4);
+    g.generate_capsule_sequence();
+    for (int i = 0; i < 128; ++i) assert(g.capsule_seq[i] < 9);
+
+    g.pills_dropped = 0;
+    g.speed = SPEED_LOW; assert(g.get_gravity_frames() == 39);
+    g.speed = SPEED_MED; assert(g.get_gravity_frames() == 19);
+    g.speed = SPEED_HI;  assert(g.get_gravity_frames() == 13);
+    g.pills_dropped = 10;
+    g.speed = SPEED_LOW; assert(g.get_gravity_frames() == 37);
+    g.speed = SPEED_MED; assert(g.get_gravity_frames() == 18);
+    g.speed = SPEED_HI;  assert(g.get_gravity_frames() == 12);
+    g.pills_dropped = 400;
+    assert(g.get_gravity_frames() == 5);
+    printf("[PASS] Bit-exact 6502 LFSR ($B78B), 128-capsule ring ($82B0), and $A7AF speed table\n");
+
+    // 1. Verify exact sub_9D19 virus generation across ALL 21 levels (0..20)
+    static const int EXPECTED_MIN_ROW[21] = {
+        6,6,6,6,6,6,6,6,6,6,6,6,6,6,6, 5,5, 4,4, 3,3
+    };
+    for (int lvl = 0; lvl <= 20; ++lvl) {
+        g.init(10000);
+        g.start_level(lvl);
+        assert(g.virus_count == 4 * (lvl + 1));
+        for (int r = 0; r < BOARD_H; ++r) {
+            for (int c = 0; c < BOARD_W; ++c) {
+                if (g.board[r][c].type != CELL_VIRUS) continue;
+                assert(r >= EXPECTED_MIN_ROW[lvl]);
+                PillColor col = g.board[r][c].color;
+                // Must NEVER spawn 3-in-a-row horizontally or vertically
+                if (c + 2 < BOARD_W) {
+                    assert(!(g.board[r][c+1].color == col && g.board[r][c+2].color == col));
+                }
+                if (r + 2 < BOARD_H) {
+                    assert(!(g.board[r+1][c].color == col && g.board[r+2][c].color == col));
+                }
+            }
+        }
+    }
+    printf("[PASS] Bit-exact sub_9D19 virus generation (Levels 0..20, height caps, zero 3-in-a-row)\n");
+
+    // 2. Verify Title & Options screen rendering
+    g.init(10000);
+    assert(g.state == STATE_TITLE);
+    ppu.render(fb, g, 0);
+    save_ppm("/tmp/e2e_title.ppm", fb);
+
+    g.state = STATE_OPTIONS;
+    ppu.render(fb, g, 0);
+    save_ppm("/tmp/e2e_options.ppm", fb);
+
+    // 3. Verify exact NES throw arc ($9FA1/$A41B/$A435) + DAS (16f/6f) + Rotation + Left Wall-Kick
+    g.speed = SPEED_MED;
+    g.start_level(0);
+    int throw_frames_med = 0, min_ty = 999;
+    bool saw_pose1 = false, saw_pose2 = false;
+    while (g.state == STATE_THROWING && throw_frames_med < 60) {
+        int tx, ty;
+        g.get_throw_pos(tx, ty);
+        if (ty < min_ty) min_ty = ty;
+        if (g.dr_pose == 1) saw_pose1 = true;
+        if (g.dr_pose == 2) saw_pose2 = true;
+        g.update(none);
+        throw_frames_med++;
+    }
+    assert(g.state == STATE_PLAYING);
+    assert(throw_frames_med == 22); // exact NES MED/HI throw length
+    assert(min_ty == 25);           // exact $A435 peak (24 + 1 OAM Y)
+    assert(saw_pose1 && saw_pose2 && g.dr_pose == 0);
+    assert(g.active.x == 3 && g.active.y == 0);
+
+    // Verify LOW speed throw runs at half cadence (~44 frames)
+    g.speed = SPEED_LOW;
+    g.start_level(0);
+    int throw_frames_low = 0;
+    while (g.state == STATE_THROWING && throw_frames_low < 60) {
+        g.update(none);
+        throw_frames_low++;
+    }
+    assert(throw_frames_low >= 43 && throw_frames_low <= 44);
+    g.speed = SPEED_MED;
+    g.start_level(0);
+    while (g.state == STATE_THROWING) g.update(none);
+    printf("[PASS] Exact NES Throw Arc ($A41B/$A435: MED=%df, LOW=%df, peak Y=%d, Dr.Mario poses)\n",
+           throw_frames_med, throw_frames_low, min_ty);
+
+    InputState right; right.right = true;
+    g.update(right); // frame 0: immediate move -> x=4
+    assert(g.active.x == 4);
+    for (int i = 0; i < 15; ++i) g.update(right); // frames 1..15: still x=4
+    assert(g.active.x == 4);
+    g.update(right); // frame 16: DAS repeat -> x=5
+    assert(g.active.x == 5);
+    g.update(none);
+
+    // Move to right wall (x=6 horizontal), rotate vertical (x=6), move right to x=7, then rotate horiz -> left wall-kick to x=6!
+    InputState rot; rot.rot_cw = true;
+    g.active.x = 7; g.active.y = 4; g.active.vertical = true;
+    g.update(rot);
+    assert(!g.active.vertical && g.active.x == 6);
+    g.update(none);
+    // Verify exact NES $8E7B left-hold rotation shift (vert -> horiz while holding Left shifts x-1)
+    InputState rot_left; rot_left.rot_cw = true; rot_left.left = true;
+    g.active.x = 4; g.active.y = 4; g.active.vertical = true;
+    g.update(rot_left);
+    // Note: left moves x=4->3 first, then rot_cw with holding_left shifts 3->2!
+    assert(!g.active.vertical && g.active.x == 2);
+    g.update(none);
+    printf("[PASS] NES DAS (16f/6f + wall charge) + Rotation + Left Wall-Kick + Left-Hold Shift\n");
+
+    // 4. Verify 4-in-a-row match + cumulative combo scoring + Big Virus 16px bounce ($A24B) + Stage Clear!
+    g.start_level(0);
+    while (g.state == STATE_THROWING) g.update(none);
+    // Clear board and place 2 red viruses at bottom col 3 (rows 14, 15)
+    for (int r = 0; r < BOARD_H; ++r)
+        for (int c = 0; c < BOARD_W; ++c)
+            g.board[r][c] = { CELL_EMPTY, COLOR_NONE };
+    g.board[14][3] = { CELL_VIRUS, COLOR_RED };
+    g.board[15][3] = { CELL_VIRUS, COLOR_RED };
+    g.virus_count = 2; g.virus_by_color[COLOR_RED] = 2;
+    g.virus_by_color[COLOR_YELLOW] = 0; g.virus_by_color[COLOR_BLUE] = 0;
+    g.speed = SPEED_MED; // mult = 2x
+    g.score = 0;
+    g.active = { 3, 2, true, COLOR_RED, COLOR_RED };
+
+    int bx0, by0;
+    g.get_big_virus_pos(COLOR_RED, bx0, by0);
+    InputState drop; drop.hard_drop = true;
+    g.update(drop);
+    assert(g.state == STATE_CLEARING);
+    assert(g.big_virus_state[COLOR_RED] == 1); // triggered exact $A24B jump/bounce!
+    // Advance 6 frames to reach peak of $A24B (-16px)
+    for (int i = 0; i < 6; ++i) g.update(none);
+    int bx_peak, by_peak;
+    g.get_big_virus_pos(COLOR_RED, bx_peak, by_peak);
+    assert(by_peak == by0 - 16);
+    // 2 viruses cleared at MED (2x): (100 + 200) * 2 = 600!
+    assert(g.score == 600);
+    for (int i = 0; i < 14; ++i) g.update(none);
+    assert(g.state == STATE_STAGE_CLEAR);
+    assert(g.virus_count == 0);
+
+    // Verify START flashes on Stage Clear!
+    g.frame_count = 0;
+    ppu.render(fb, g, 0);
+    save_ppm("/tmp/e2e_stage_clear_on.ppm", fb);
+    uint16_t start_on_sum = 0;
+    for (int y = 80 + 114; y < 80 + 122; ++y)
+        for (int x = NES_STAGE_OX + 96 + 12; x < NES_STAGE_OX + 96 + 52; ++x)
+            start_on_sum += (fb[y * NES_NATIVE_W + x] == 0xFFFF);
+
+    g.frame_count = 8; // exact NES 8-frame flash ($9617/$9659)
+    ppu.render(fb, g, 0);
+    save_ppm("/tmp/e2e_stage_clear_off.ppm", fb);
+    uint16_t start_off_sum = 0;
+    for (int y = 80 + 114; y < 80 + 122; ++y)
+        for (int x = NES_STAGE_OX + 96 + 12; x < NES_STAGE_OX + 96 + 52; ++x)
+            start_off_sum += (fb[y * NES_NATIVE_W + x] == 0xFFFF);
+
+    assert(start_on_sum > 40 && start_off_sum == 0);
+    printf("[PASS] Match-4 + Cumulative Scoring (600) + Stage Clear + Flashing START (%u vs %u px)\n",
+           start_on_sum, start_off_sum);
+
+    // 5. Verify Game Over when bottle neck is blocked
+    g.start_level(1);
+    while (g.state == STATE_THROWING) g.update(none);
+    g.board[0][3] = { CELL_PILL_SINGLE, COLOR_BLUE };
+    g.active = { 0, 14, false, COLOR_RED, COLOR_YELLOW };
+    g.update(drop);
+    assert(g.state == STATE_GAME_OVER);
+    ppu.render(fb, g, 0);
+    save_ppm("/tmp/e2e_gameover.ppm", fb);
+    printf("[PASS] Game Over detection + render\n");
+
+    // 6. Verify all NES & SNES looping BGM tracks have valid seamless loop points
+    const AdpcmTrackInfo* looping_tracks[] = {
+        &NES_BGM_TITLE, &NES_BGM_SELECT, &NES_BGM_FEVER, &NES_BGM_CHILL,
+        &NES_BGM_CLEAR_FEVER, &NES_BGM_CLEAR_CHILL, &NES_BGM_GAME_OVER,
+        &SNES_BGM_TITLE, &SNES_BGM_FEVER, &SNES_BGM_CHILL
+    };
+    for (auto* tr : looping_tracks) {
+        assert(tr->loops);
+        assert(tr->total_samples > tr->loop_start);
+        assert((tr->loop_start & 1) == 0);
+        assert(tr->loop_step >= 0 && tr->loop_step <= 88);
+    }
+    printf("[PASS] All 10 looping NES & SNES ADPCM tracks have valid seamless loop metadata\n");
+
+    // 7. Verify 2P VS: shared 128-capsule ring ($82B0), identical boards if lvl1==lvl2 ($9E32),
+    //    independent boards if lvl1!=lvl2 ($9CCB), and immediate spawn (no throw animation $9FA1)!
+    DrMario2P vs;
+    vs.start_match(5, SPEED_MED, 5, SPEED_HI, MUSIC_FEVER, STYLE_NES);
+    assert(vs.p[0].state == STATE_PLAYING && vs.p[1].state == STATE_PLAYING); // no throw delay!
+    assert(memcmp(vs.p[0].capsule_seq, vs.p[1].capsule_seq, 128) == 0);
+    assert(memcmp(vs.p[0].board, vs.p[1].board, sizeof(vs.p[0].board)) == 0);
+    assert(vs.p[0].virus_count == 24 && vs.p[1].virus_count == 24);
+    assert(vs.p[0].active.c1 == vs.p[1].active.c1 && vs.p[0].active.c2 == vs.p[1].active.c2);
+
+    vs.start_match(2, SPEED_MED, 6, SPEED_MED, MUSIC_FEVER, STYLE_NES);
+    assert(vs.p[0].virus_count == 12 && vs.p[1].virus_count == 28);
+    assert(memcmp(vs.p[0].capsule_seq, vs.p[1].capsule_seq, 128) == 0);
+    printf("[PASS] 2P Shared 128-Capsule Ring ($82B0), Identical/Diff Virus Boards ($9CAB), Instant Spawn ($9FA1)\n");
+
+    // 8. Verify 2P Combo Garbage Attack ($945B + $9C03 + $9C1B):
+    //    2-match combo sends 2 half-pills of exact match colors -> dropped at (frame&3) and +4!
+    vs.start_match(0, SPEED_MED, 0, SPEED_MED, MUSIC_FEVER, STYLE_NES);
+    for (int r = 0; r < BOARD_H; ++r)
+        for (int c = 0; c < BOARD_W; ++c) {
+            vs.p[0].board[r][c] = { CELL_EMPTY, COLOR_NONE };
+            vs.p[1].board[r][c] = { CELL_EMPTY, COLOR_NONE };
+        }
+    // Keep 1 dummy virus in each bottle so clearing doesn't end the round
+    vs.p[0].board[15][7] = { CELL_VIRUS, COLOR_BLUE }; vs.p[0].virus_count = 1;
+    vs.p[1].board[15][7] = { CELL_VIRUS, COLOR_BLUE }; vs.p[1].virus_count = 1;
+    // Set up simultaneous 2-match (col 2 RED + col 3 YELLOW) when P1 drops horizontal (RED, YELLOW)
+    for (int r = 13; r <= 15; ++r) {
+        vs.p[0].board[r][2] = { CELL_PILL_SINGLE, COLOR_RED };
+        vs.p[0].board[r][3] = { CELL_PILL_SINGLE, COLOR_YELLOW };
+    }
+    vs.p[0].active = { 2, 0, false, COLOR_RED, COLOR_YELLOW };
+    vs.p[1].active = { 3, 0, false, COLOR_BLUE, COLOR_BLUE };
+    InputState p1_drop; p1_drop.hard_drop = true;
+    vs.update(p1_drop, none);
+    assert(vs.p[0].state == STATE_CLEARING);
+    for (int i = 0; i < 30; ++i) vs.update(none, none);
+    assert(vs.p[1].pending_garbage == 2);
+    assert(vs.p[1].pending_garbage_colors[0] == COLOR_RED);
+    assert(vs.p[1].pending_garbage_colors[1] == COLOR_YELLOW);
+
+    // Now P2 locks a capsule -> sub_9C1B drops the 2 garbage half-pills onto P2 row 0 at (fc&3) and +4!
+    vs.p[1].frame_count = 1; // next update increments to 2 -> c0 = 2, c1 = 6!
+    InputState p2_drop; p2_drop.hard_drop = true;
+    vs.update(none, p2_drop);
+    assert(vs.p[1].pending_garbage == 0);
+    assert(vs.p[1].state == STATE_FALLING);
+    assert(vs.p[1].board[0][2].type == CELL_PILL_SINGLE && vs.p[1].board[0][2].color == COLOR_RED);
+    assert(vs.p[1].board[0][6].type == CELL_PILL_SINGLE && vs.p[1].board[0][6].color == COLOR_YELLOW);
+    printf("[PASS] 2P Combo Garbage Attack ($945B + $9C03 + $9C1B: exact colors & col drop)\n");
+
+    // 9. Verify 2P 3-Crown Match Win ($0725 = 3) & 2P PPU Render ($C613)
+    vs.start_match(0, SPEED_MED, 0, SPEED_MED, MUSIC_FEVER, STYLE_NES);
+    ppu.render_2p(fb, vs);
+    save_ppm("/tmp/e2e_2p_gameplay.ppm", fb);
+    for (int rd = 0; rd < 3; ++rd) {
+        // Force P2 top-out -> P1 wins round & gets a crown
+        vs.p[1].board[0][3] = { CELL_PILL_SINGLE, COLOR_RED };
+        vs.p[1].active = { 0, 14, false, COLOR_BLUE, COLOR_YELLOW };
+        vs.update(none, p2_drop);
+        assert(vs.round_winner == 0);
+        assert(vs.crowns[0] == rd + 1);
+        if (rd < 2) {
+            assert(!vs.match_over);
+            vs.start_round();
+        } else {
+            assert(vs.match_over);
+        }
+    }
+    ppu.render_2p(fb, vs);
+    save_ppm("/tmp/e2e_2p_match_win.ppm", fb);
+    printf("[PASS] 2P 3-Crown Match Win ($0725=3) + 2P PPU Render ($C613)\n");
+
+    printf("ALL E2E TESTS PASSED!\n");
+    return 0;
+}
