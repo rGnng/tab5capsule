@@ -242,6 +242,7 @@ int main(int argc, char** argv) {
         { "NES_BGM_CLEAR_FEVER", 9,  true,  40,  6,  6, 24 },
         { "NES_BGM_CLEAR_CHILL", 10, true,  40,  6,  6, 24 },
         { "NES_BGM_GAME_OVER",   5,  true,  45, 10,  4, 24 },
+        { "NES_BGM_VS_WIN",      11, true,  35,  4,  4, 16 },
     };
 
     for (const auto& t : nes_list) {
@@ -306,6 +307,7 @@ int main(int argc, char** argv) {
         { "NES_SFX_VIRUS_CLEAR",   0x06F1, 4 },
         { "NES_SFX_VIRUS_EXTINCT", 0x06F1, 9 },
         { "NES_SFX_SPEED_UP",      0x06F1, 6 },
+        { "NES_SFX_GARBAGE",       0x06F4, 1 },
         { "NES_SFX_FALL",          0x06F3, 2 },
         { "NES_SFX_MENU_TICK",   0x06F1, 3 },
         { "NES_SFX_MENU_START",  0x06F1, 1 },

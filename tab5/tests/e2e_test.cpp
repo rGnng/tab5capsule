@@ -220,8 +220,8 @@ int main() {
     // 6. Verify all NES & SNES looping BGM tracks have valid seamless loop points
     const AdpcmTrackInfo* looping_tracks[] = {
         &NES_BGM_TITLE, &NES_BGM_SELECT, &NES_BGM_FEVER, &NES_BGM_CHILL,
-        &NES_BGM_CLEAR_FEVER, &NES_BGM_CLEAR_CHILL, &NES_BGM_GAME_OVER,
-        &SNES_BGM_TITLE, &SNES_BGM_FEVER, &SNES_BGM_CHILL
+        &NES_BGM_CLEAR_FEVER, &NES_BGM_CLEAR_CHILL, &NES_BGM_GAME_OVER, &NES_BGM_VS_WIN,
+        &SNES_BGM_TITLE, &SNES_BGM_FEVER, &SNES_BGM_CHILL, &SNES_BGM_STAGE_CLEAR
     };
     for (auto* tr : looping_tracks) {
         assert(tr->loops);
@@ -229,7 +229,7 @@ int main() {
         assert((tr->loop_start & 1) == 0);
         assert(tr->loop_step >= 0 && tr->loop_step <= 88);
     }
-    printf("[PASS] All 10 looping NES & SNES ADPCM tracks have valid seamless loop metadata\n");
+    printf("[PASS] All 12 looping NES & SNES ADPCM tracks have valid seamless loop metadata\n");
 
     // 7. Verify 2P VS: shared 128-capsule ring ($82B0), identical boards if lvl1==lvl2 ($9E32),
     //    independent boards if lvl1!=lvl2 ($9CCB), and immediate spawn (no throw animation $9FA1)!
@@ -303,6 +303,99 @@ int main() {
     ppu.render_2p(fb, vs);
     save_ppm("/tmp/e2e_2p_match_win.ppm", fb);
     printf("[PASS] 2P 3-Crown Match Win ($0725=3) + 2P PPU Render ($C613)\n");
+
+    // 10. All-Levels Sweep (Levels 0..25) + Speed-Up SFX ($06F1=6) on 10th capsule
+    static int s_sfx[16];
+    auto count_sfx = [](SoundEvent ev, int) { if ((int)ev < 16) s_sfx[(int)ev]++; };
+    for (int lvl = 0; lvl <= 25; ++lvl) {
+        g.level = lvl;
+        g.speed = (SpeedSetting)(lvl % 3);
+        g.music_track = (lvl & 1) ? MUSIC_CHILL : MUSIC_FEVER;
+        g.start_new_game();
+        int expected_v = (lvl >= 20) ? 84 : (lvl + 1) * 4;
+        assert(g.virus_count == expected_v);
+        int min_row = (lvl >= 19) ? 3 : ((lvl >= 17) ? 4 : ((lvl >= 15) ? 5 : 6));
+        for (int r = 0; r < min_row; ++r)
+            for (int c = 0; c < BOARD_W; ++c)
+                assert(g.board[r][c].type != CELL_VIRUS);
+        for (int c = 0; c < 3; ++c)
+            if (g.virus_by_color[c] == 0) assert(g.big_virus_state[c] == 4);
+        ppu.render(fb, g, 0);
+    }
+    // Verify Speed-Up SFX fires on 10th capsule
+    memset(s_sfx, 0, sizeof(s_sfx));
+    g.on_sfx = count_sfx;
+    g.level = 0; g.speed = SPEED_MED; g.start_new_game();
+    for (int i = 0; i < 30; ++i) g.update(none);
+    for (int drop = 1; drop <= 10; ++drop) {
+        // Clear board so capsules never match or top out
+        for (int r = 0; r < BOARD_H; ++r)
+            for (int c = 0; c < BOARD_W; ++c) g.board[r][c] = { CELL_EMPTY, COLOR_NONE };
+        g.board[15][7] = { CELL_VIRUS, COLOR_BLUE }; g.recount_viruses();
+        g.active = { 0, 0, false, COLOR_RED, COLOR_YELLOW };
+        InputState hd; hd.hard_drop = true;
+        g.update(hd);
+        for (int i = 0; i < 30; ++i) g.update(none);
+        if (drop < 10) assert(s_sfx[SFX_SPEED_UP] == 0);
+        else           assert(s_sfx[SFX_SPEED_UP] == 1);
+    }
+    printf("[PASS] All 26 Levels (0..25) exact virus count/height/render + Speed-Up SFX ($06F1=6)\n");
+
+    // 11. Verify Title MS 72-74, Pause plain bottle + $06F1=1, Virus-Extinct $06F1=9 + Stage Clear empty glass, 2P Garbage SFX
+    memset(s_sfx, 0, sizeof(s_sfx));
+    g.state = STATE_TITLE;
+    ppu.render(fb, g, 0);
+
+    // Pause emits SFX_MENU_START ($06F1=1) and renders black bottle (no yellow card!)
+    g.level = 0; g.speed = SPEED_MED; g.start_new_game();
+    for (int i = 0; i < 30; ++i) g.update(none);
+    InputState pin; pin.pause = true;
+    g.update(pin);
+    assert(g.state == STATE_PAUSED);
+    assert(s_sfx[SFX_MENU_START] == 1);
+    ppu.render(fb, g, 0);
+    // Check bottle interior top-left of yellow card region (BOTTLE_X+6, BOTTLE_Y+14) is BLACK, not yellow!
+    assert(fb[(72 + 14) * 320 + (32 + 96 + 6)] == 0x0000);
+    g.update(none);
+    g.update(pin);
+    assert(g.state == STATE_PLAYING);
+
+    // Clearing the final virus triggers STATE_STAGE_CLEAR -> big virus still finishes bounce+shock -> SFX_VIRUS_EXTINCT -> state 4!
+    memset(s_sfx, 0, sizeof(s_sfx));
+    for (int r = 0; r < BOARD_H; ++r)
+        for (int c = 0; c < BOARD_W; ++c) g.board[r][c] = { CELL_EMPTY, COLOR_NONE };
+    g.board[15][3] = { CELL_VIRUS, COLOR_RED };
+    g.board[14][3] = { CELL_PILL_SINGLE, COLOR_RED };
+    g.board[13][3] = { CELL_PILL_SINGLE, COLOR_RED };
+    g.recount_viruses();
+    g.big_virus_state[COLOR_RED] = 0; g.big_virus_state[COLOR_YELLOW] = 4; g.big_virus_state[COLOR_BLUE] = 4;
+    g.active = { 3, 0, false, COLOR_RED, COLOR_BLUE };
+    InputState hd2; hd2.hard_drop = true;
+    g.update(hd2);
+    for (int i = 0; i < 200; ++i) g.update(none);
+    assert(g.state == STATE_STAGE_CLEAR);
+    assert(s_sfx[SFX_VIRUS_EXTINCT] == 1);
+    assert(g.big_virus_state[COLOR_RED] == 4); // Magnifying glass completely empty!
+
+    // 2P garbage attack emits SFX_GARBAGE ($06F4=1)
+    memset(s_sfx, 0, sizeof(s_sfx));
+    vs.start_match(0, SPEED_MED, 0, SPEED_MED, MUSIC_FEVER, STYLE_NES, count_sfx);
+    for (int r = 0; r < BOARD_H; ++r)
+        for (int c = 0; c < BOARD_W; ++c) {
+            vs.p[0].board[r][c] = { CELL_EMPTY, COLOR_NONE };
+            vs.p[1].board[r][c] = { CELL_EMPTY, COLOR_NONE };
+        }
+    vs.p[0].board[15][7] = { CELL_VIRUS, COLOR_BLUE }; vs.p[0].recount_viruses();
+    vs.p[1].board[15][7] = { CELL_VIRUS, COLOR_BLUE }; vs.p[1].recount_viruses();
+    for (int r = 13; r <= 15; ++r) {
+        vs.p[0].board[r][2] = { CELL_PILL_SINGLE, COLOR_RED };
+        vs.p[0].board[r][3] = { CELL_PILL_SINGLE, COLOR_YELLOW };
+    }
+    vs.p[0].active = { 2, 0, false, COLOR_RED, COLOR_YELLOW };
+    vs.update(p1_drop, none);
+    for (int i = 0; i < 30; ++i) vs.update(none, none);
+    assert(s_sfx[SFX_GARBAGE] >= 1);
+    printf("[PASS] Title MS 72-74, Pause plain bottle + $06F1=1, Virus-Extinct $06F1=9 + Empty Glass, 2P Garbage SFX ($06F4=1)\n");
 
     printf("ALL E2E TESTS PASSED!\n");
     return 0;

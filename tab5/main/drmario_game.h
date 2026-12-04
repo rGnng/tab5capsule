@@ -66,6 +66,7 @@ enum SoundEvent : uint8_t {
     SFX_VIRUS_CLEAR,
     SFX_VIRUS_EXTINCT,
     SFX_SPEED_UP,
+    SFX_GARBAGE,
     SFX_FALL,
     SFX_STAGE_CLEAR,
     SFX_GAME_OVER,
@@ -177,6 +178,8 @@ public:
     void generate_capsule_sequence();
     void start_2p_round(int lvl, SpeedSetting spd, const uint8_t shared_seq[128], const Cell (*copy_board)[BOARD_W]);
     void receive_garbage(int count, const PillColor colors[4]);
+    void recount_viruses();
+    void emit_sfx(SoundEvent ev, int combo = 0);
 
 private:
     void clear_board();
@@ -191,8 +194,6 @@ private:
     int  find_and_mark_matches();
     void clear_marked_cells();
     bool step_cascade_gravity();
-    void recount_viruses();
-    void emit_sfx(SoundEvent ev, int combo = 0);
 };
 
 // Exact NES 2P VS Match Coordinator ($9CAB, $9C03, $9C1B, $9552, $B283)

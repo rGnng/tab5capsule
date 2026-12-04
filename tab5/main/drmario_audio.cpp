@@ -142,6 +142,7 @@ void DrMarioAudio::play_sfx(SoundEvent ev, int /*combo_level*/) {
         case SFX_VIRUS_CLEAR:   v = { NES_SFX_VIRUS_CLEAR,   (int)(sizeof(NES_SFX_VIRUS_CLEAR)/2),   0 }; break;
         case SFX_VIRUS_EXTINCT: v = { NES_SFX_VIRUS_EXTINCT, (int)(sizeof(NES_SFX_VIRUS_EXTINCT)/2), 0 }; break;
         case SFX_SPEED_UP:      v = { NES_SFX_SPEED_UP,      (int)(sizeof(NES_SFX_SPEED_UP)/2),      0 }; break;
+        case SFX_GARBAGE:       v = { NES_SFX_GARBAGE,       (int)(sizeof(NES_SFX_GARBAGE)/2),       0 }; break;
         case SFX_FALL:          v = { NES_SFX_FALL,          (int)(sizeof(NES_SFX_FALL)/2),          0 }; break;
         case SFX_MENU_TICK:   v = { NES_SFX_MENU_TICK,   (int)(sizeof(NES_SFX_MENU_TICK)/2),   0 }; break;
         case SFX_MENU_START:  v = { NES_SFX_MENU_START,  (int)(sizeof(NES_SFX_MENU_START)/2),  0 }; break;
@@ -165,6 +166,7 @@ static const AdpcmTrackInfo* lookup_track(BgmId id, bool snes) {
         case BGM_CLEAR_FEVER: return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_CLEAR_FEVER;
         case BGM_CLEAR_CHILL: return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_CLEAR_CHILL;
         case BGM_GAME_OVER:   return snes ? &SNES_BGM_GAME_OVER   : &NES_BGM_GAME_OVER;
+        case BGM_VS_WIN:      return snes ? &SNES_BGM_STAGE_CLEAR : &NES_BGM_VS_WIN;
         default:              return nullptr;
     }
 }

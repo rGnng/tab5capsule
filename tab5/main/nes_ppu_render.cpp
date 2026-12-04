@@ -284,9 +284,13 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         // Zero hardcoded text/copyright — everything comes straight from the extracted ROM nametable.
         ppu_render_nametable_16x9(fb, NES_NT_TITLE, NES_CHR_BANK3, NES_PAL_TITLE_BG);
 
-        // Dr. Mario & dancing big virus on left/right of the black pill (authentic title sprites)
-        ppu_draw_metasprite(fb, ((game.frame_count / 18) & 1) ? NES_MS_9 : NES_MS_8, ox + 16, 152, PAL_DRMARIO);
-        draw_big_virus_ms(fb, ox + 216, 164, COLOR_RED, game.frame_count, (int)((game.frame_count / 12) & 3), 0);
+        // Exact NES Title Screen sprites ($8BF5..$8C37):
+        // Left: Dr. Mario ($2C,$A7 = 44,167) MS $48 (72) + animated $49/$4A (73/74)
+        // Right: Blue big virus ($C0,$B0 = 192,176) dancing at 12f/beat ($067E = 0x0B)
+        int title_anim = (int)((game.frame_count / 12) & 3);
+        ppu_draw_metasprite(fb, NES_MS_72, ox + 44, 167, PAL_DRMARIO);
+        ppu_draw_metasprite(fb, (title_anim & 1) ? NES_MS_74 : NES_MS_73, ox + 44, 167, PAL_DRMARIO);
+        draw_big_virus_ms(fb, ox + 192, 176, COLOR_BLUE, game.frame_count, title_anim, 0);
 
         // Blinking heart cursor next to "1 PLAYER GAME" (y=168) or "2 PLAYER GAME" (y=184)
         if ((game.frame_count / 14) & 1) {
@@ -487,8 +491,14 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
         }
     }
 
-    // Authentic NES Yellow-Card Overlay strictly inside the bottle (exact match to NES ROM!)
-    if (game.state == STATE_PAUSED || game.state == STATE_STAGE_CLEAR || game.state == STATE_GAME_OVER) {
+    // Authentic NES Pause (plain black bottle + white PAUSE text, no yellow card!)
+    if (game.state == STATE_PAUSED) {
+        fill_rect(fb, BOTTLE_X, BOTTLE_Y, 64, 128, TFT_BLACK);
+        ppu_draw_text(fb, BOTTLE_X + 12, BOTTLE_Y + 56, "PAUSE", TFT_WHITE, TFT_BLACK, true);
+    }
+
+    // Authentic NES Yellow-Card Overlay strictly inside the bottle for Stage Clear & Game Over
+    if (game.state == STATE_STAGE_CLEAR || game.state == STATE_GAME_OVER) {
         int bx = BOTTLE_X + 1;
         int by = BOTTLE_Y + 8;
         int bw = 62, bh = 70;
@@ -511,18 +521,15 @@ void NesPpuRenderer::render(uint16_t* fb, const DrMarioGame& game, int opt_row,
             ppu_draw_text(fb, bx + 13, by + 23, "CLEAR", TFT_BLACK, yel, true);
             ppu_draw_text(fb, bx + 7,  by + 40, "TRY",   TFT_BLACK, yel, true);
             ppu_draw_text(fb, bx + 21, by + 49, "NEXT",  TFT_BLACK, yel, true);
-        } else if (game.state == STATE_GAME_OVER) {
+        } else {
             ppu_draw_text(fb, bx + 9,  by + 14, "GAME",  TFT_BLACK, yel, true);
             ppu_draw_text(fb, bx + 17, by + 23, "OVER",  TFT_BLACK, yel, true);
             ppu_draw_text(fb, bx + 7,  by + 40, "TRY",   TFT_BLACK, yel, true);
             ppu_draw_text(fb, bx + 13, by + 49, "AGAIN", TFT_BLACK, yel, true);
-        } else {
-            ppu_draw_text(fb, bx + 11, by + 28, "PAUSE", TFT_BLACK, yel, true);
         }
 
-        // White "START" at bottom of bottle — flashes every 8 frames on Stage Clear / Game Over (exact NES $9617/$9659!)
-        bool show_start = (game.state == STATE_PAUSED) || (((game.frame_count >> 3) & 1) == 0);
-        if (show_start) {
+        // White "START" at bottom of bottle — flashes every 8 frames (exact NES $9617/$9659!)
+        if (((game.frame_count >> 3) & 1) == 0) {
             ppu_draw_text(fb, BOTTLE_X + 12, BOTTLE_Y + 114, "START", TFT_WHITE, TFT_BLACK, true);
         }
     }

@@ -99,8 +99,7 @@ static void sync_bgm() {
         if (g_2p.paused) { g_audio.set_muted(true); return; }
         g_audio.set_muted(false);
         if (g_2p.round_winner >= 0) {
-            g_audio.set_bgm(g_2p.match_over ? BGM_GAME_OVER
-                : (g_game.music_track == MUSIC_CHILL ? BGM_CLEAR_CHILL : BGM_CLEAR_FEVER));
+            g_audio.set_bgm(BGM_VS_WIN); // Exact NES $95D6: $06F5 = 0x0B
         } else if (g_game.music_track == MUSIC_FEVER) g_audio.set_bgm(BGM_FEVER);
         else if (g_game.music_track == MUSIC_CHILL)   g_audio.set_bgm(BGM_CHILL);
         else                                          g_audio.set_bgm(BGM_NONE);
@@ -356,11 +355,11 @@ static void handle_tap(int tx, int ty) {
 
     if (g_game.state == STATE_PAUSED) {
         g_game.state = STATE_PLAYING;
-        g_audio.play_sfx(SFX_MENU_TICK);
-    } else if (g_game.state == STATE_STAGE_CLEAR) {
+        g_audio.play_sfx(SFX_MENU_START);
+    } else if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-    } else if (g_game.state == STATE_GAME_OVER) {
+    } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.state = STATE_OPTIONS;
     }
@@ -455,10 +454,10 @@ static void handle_usb_menu_keys(uint16_t pressed) {
         return;
     }
 
-    if (g_game.state == STATE_STAGE_CLEAR && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
+    if (g_game.state == STATE_STAGE_CLEAR && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-    } else if (g_game.state == STATE_GAME_OVER && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
+    } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause))) {
         g_audio.play_sfx(SFX_MENU_START);
         g_game.state = STATE_OPTIONS;
     } else if (g_game.state == STATE_PAUSED && (pressed & Key::Reset)) {

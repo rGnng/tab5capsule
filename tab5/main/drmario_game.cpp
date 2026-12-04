@@ -669,14 +669,14 @@ void DrMarioGame::update(const InputState& in) {
     if (state == STATE_PAUSED) {
         if (pause_pressed) {
             state = STATE_PLAYING;
-            emit_sfx(SFX_MENU_TICK);
+            emit_sfx(SFX_MENU_START); // Exact NES $8684: $06F1 = 1
         }
         return;
     }
 
     if (state == STATE_PLAYING && pause_pressed) {
         state = STATE_PAUSED;
-        emit_sfx(SFX_MENU_TICK);
+        emit_sfx(SFX_MENU_START); // Exact NES $8684: $06F1 = 1
         return;
     }
 
@@ -922,6 +922,7 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
             paused = false;
             p[0].state = STATE_PLAYING;
             p[1].state = STATE_PLAYING;
+            p[0].emit_sfx(SFX_MENU_START);
         }
         return;
     }
@@ -929,6 +930,7 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
         paused = true;
         p[0].prev_pause = in1.pause;
         p[1].prev_pause = in2.pause;
+        p[0].emit_sfx(SFX_MENU_START);
         return;
     }
 
@@ -937,10 +939,11 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
     p[0].update(m1);
     p[1].update(m2);
 
-    // Exact NES sub_9C03: route outgoing combo garbage to opponent!
+    // Exact NES sub_9C03: route outgoing combo garbage to opponent + $06F4 garbage attack SFX!
     for (int i = 0; i < 2; ++i) {
         if (p[i].outgoing_garbage >= 2) {
             p[1 - i].receive_garbage(p[i].outgoing_garbage, p[i].outgoing_garbage_colors);
+            p[i].emit_sfx(SFX_GARBAGE); // Exact NES $9C13: $06F4
             p[i].outgoing_garbage = 0;
         }
     }
