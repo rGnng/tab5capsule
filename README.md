@@ -1,24 +1,6 @@
 # Tab5Capsule
 
-A clean-room, cycle-accurate recreation of classic capsule-matching puzzle gameplay for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host) with a native macOS SDL2 preview and standalone ROM asset extraction & audio conversion tools.
-
-## Features
-
-- **Bit-Exact 6502 Gameplay Engine (1P & 2P VS)**
-  - Authentic 16-bit LFSR RNG, 128-capsule ring buffer, exact virus generator with level height caps and distance-2 neighbor conflict avoidance, 55-entry gravity speed table, 16f/6f DAS with wall charge, left wall-kick & left-hold rotation shift, exact 22-step capsule throw arc, and 16px big-virus bounce animation.
-  - Full **2P VS** mode with shared 128-capsule ring, mirrored same-level virus boards, 2/3/4-match combo garbage attacks, and 3-crown match rules.
-  - Modern quality-of-life additions: **Ghost piece projection** and **Hard Drop** with authentic NES 2C02 OAM `Y+1` landing pop.
-- **Locked 60 FPS Direct MIPI-DSI Rendering (1280×720)**
-  - Composes in a native `320×240` SRAM framebuffer (256×240 center stage + seamless 4-tile ROM-textured checkerboard wings) and expands `4×3` directly into the `720×1280` hardware DPI framebuffer with dirty-column skipping.
-- **Seamless-Looping NES 2A03 & SNES SPC700 Audio**
-  - Envelope + waveform loop detector produces sample-accurate seamless IMA-ADPCM loops for all NES and optional SNES tracks, plus authentic 2A03 PCM SFX.
-  - Switchable **NES / SNES** sound source on Options Page 2 (persisted in NVS).
-  - Anti-pop continuous audio streaming with 3.5 mm headphone jack auto-switching and tuned ES8388 headphone output gain.
-- **Full M5Stack Tab5 Hardware Integration**
-  - **USB Host Gamepad & Keyboard** support (with USB-A 5V VBUS power and hub support, adapted from `rGnng/tab5tris`).
-  - **Tab5 System Options** (press `SELECT` or tap the top-right corner on the Title Screen): Volume, Brightness, Screen Rotation (0° / 180° default), 500 mA Battery Charging, Audio Output (Auto / Speaker / Headphone), and live USB device status — all persisted in NVS.
-
----
+A clean-room, cycle-accurate recreation of **NES Dr. Mario** for the **M5Stack Tab5** (ESP32-P4, 1280×720 MIPI-DSI, ES8388 audio, USB-A Host), complete with a native macOS SDL2 preview and standalone ROM asset extraction & audio conversion tools.
 
 ## Screenshots
 
@@ -38,6 +20,24 @@ A clean-room, cycle-accurate recreation of classic capsule-matching puzzle gamep
 
 ---
 
+## Features
+
+- **Bit-Exact 6502 Gameplay Engine (1P & 2P VS)**
+  - Authentic 16-bit LFSR RNG, 128-capsule ring buffer, exact virus generator with level height caps and distance-2 neighbor conflict avoidance, 55-entry gravity speed table, 16f/6f DAS with wall charge, left wall-kick & left-hold rotation shift, exact 22-step capsule throw arc, and 16px big-virus bounce animation.
+  - Full **2P VS** mode with shared 128-capsule ring, mirrored same-level virus boards, 2/3/4-match combo garbage attacks, and 3-crown match rules.
+  - Modern quality-of-life additions: **Ghost piece projection** and **Hard Drop** with authentic NES 2C02 OAM `Y+1` landing pop.
+- **Locked 60 FPS Direct MIPI-DSI Rendering (1280×720)**
+  - Composes in a native `320×240` SRAM framebuffer (256×240 center stage + seamless 4-tile ROM-textured checkerboard wings) and expands `4×3` directly into the `720×1280` hardware DPI framebuffer with dirty-column skipping.
+- **Seamless-Looping NES 2A03 & SNES SPC700 Audio**
+  - Envelope + waveform loop detector produces sample-accurate seamless IMA-ADPCM loops for all NES and optional SNES tracks, plus authentic 2A03 PCM SFX.
+  - Switchable **NES / SNES** sound source on Options Page 2 (persisted in NVS).
+  - Anti-pop continuous audio streaming with 3.5 mm headphone jack auto-switching and tuned ES8388 headphone output gain.
+- **Full M5Stack Tab5 Hardware Integration**
+  - **USB Host Gamepad & Keyboard** support (with USB-A 5V VBUS power and hub support, adapted from `rGnng/tab5tris`).
+  - **Tab5 System Options** (press `SELECT` or tap the top-right corner on the Title Screen): Volume, Brightness, Screen Rotation (0° / 180° default), 500 mA Battery Charging, Audio Output (Auto / Speaker / Headphone), and live USB device status — all persisted in NVS.
+
+---
+
 ## Building from Your Own ROM
 
 This repository contains **source code and extraction tools only** — no copyrighted ROM images, graphics, or audio assets are included. You must supply your own lawfully obtained 64 KB iNES ROM dump (`drmario.nes`) — and optionally an SNES SPC RAM dump (`spc_ram.bin`) for switchable SNES music — to generate the local asset headers before compiling.
@@ -48,7 +48,7 @@ This repository contains **source code and extraction tools only** — no copyri
 - **Python 3** with `Pillow` (`pip install pillow`)
 - **C++17 compiler** (`clang++` or `g++`) and **`libgme`** (`brew install game-music-emu` on macOS, or `apt install libgme-dev` on Linux)
 - **SDL2** (optional, for the native macOS/Linux desktop preview: `brew install sdl2`)
-- **M5Unified & M5GFX** placed in `tab5/components/M5Unified` and `tab5/components/M5GFX` (or added via ESP Component Manager)
+- **M5Unified, M5GFX & ESP-IDF USB Host** — automatically fetched by ESP-IDF Component Manager via `tab5/main/idf_component.yml`
 
 ### Step 1 — Extract NES Graphics, Nametables, Palettes & NSF
 
