@@ -408,7 +408,8 @@ int main() {
     g.speed = SPEED_MED; g.level = 15; assert(g.should_trigger_intermission());
     g.speed = SPEED_HI;  g.level = 20; assert(g.should_trigger_intermission());
 
-    for (int stg : {5, 10, 15, 20}) {
+    const int cut_stages[4] = { 5, 10, 15, 20 };
+    for (int stg : cut_stages) {
         g.level = stg; g.speed = SPEED_MED;
         g.start_intermission();
         assert(g.state == STATE_INTERMISSION && g.intermission_stage == stg);
