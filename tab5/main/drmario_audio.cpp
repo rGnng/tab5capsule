@@ -138,9 +138,10 @@ void DrMarioAudio::play_sfx(SoundEvent ev, int /*combo_level*/) {
         case SFX_MOVE:        v = { NES_SFX_MOVE,        (int)(sizeof(NES_SFX_MOVE)/2),        0 }; break;
         case SFX_ROTATE:      v = { NES_SFX_ROTATE,      (int)(sizeof(NES_SFX_ROTATE)/2),      0 }; break;
         case SFX_LAND:        v = { NES_SFX_LAND,        (int)(sizeof(NES_SFX_LAND)/2),        0 }; break;
-        case SFX_CLEAR:       v = { NES_SFX_CLEAR,       (int)(sizeof(NES_SFX_CLEAR)/2),       0 }; break;
-        case SFX_VIRUS_CLEAR: v = { NES_SFX_VIRUS_CLEAR, (int)(sizeof(NES_SFX_VIRUS_CLEAR)/2), 0 }; break;
-        case SFX_FALL:        v = { NES_SFX_FALL,        (int)(sizeof(NES_SFX_FALL)/2),        0 }; break;
+        case SFX_CLEAR:         v = { NES_SFX_CLEAR,         (int)(sizeof(NES_SFX_CLEAR)/2),         0 }; break;
+        case SFX_VIRUS_CLEAR:   v = { NES_SFX_VIRUS_CLEAR,   (int)(sizeof(NES_SFX_VIRUS_CLEAR)/2),   0 }; break;
+        case SFX_VIRUS_EXTINCT: v = { NES_SFX_VIRUS_EXTINCT, (int)(sizeof(NES_SFX_VIRUS_EXTINCT)/2), 0 }; break;
+        case SFX_FALL:          v = { NES_SFX_FALL,          (int)(sizeof(NES_SFX_FALL)/2),          0 }; break;
         case SFX_MENU_TICK:   v = { NES_SFX_MENU_TICK,   (int)(sizeof(NES_SFX_MENU_TICK)/2),   0 }; break;
         case SFX_MENU_START:  v = { NES_SFX_MENU_START,  (int)(sizeof(NES_SFX_MENU_START)/2),  0 }; break;
         default: return;

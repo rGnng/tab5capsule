@@ -609,7 +609,9 @@ void DrMarioGame::update(const InputState& in) {
     if (land_bounce_timer > 0) land_bounce_timer--;
 
     // Exact NES big virus orbit + bounce ($A24B) + shocked (160f) + vanish poof ($89E4..$8BF4)
-    if (state == STATE_THROWING || state == STATE_PLAYING || state == STATE_CLEARING || state == STATE_FALLING) {
+    // Runs during Stage Clear too ($9672: jsr $B66E -> $87B2 -> $89E4) so the final virus vanishes!
+    if (state == STATE_THROWING || state == STATE_PLAYING || state == STATE_CLEARING ||
+        state == STATE_FALLING || state == STATE_STAGE_CLEAR) {
         big_virus_tick++;
         if (big_virus_tick >= 8) {
             big_virus_tick = 0;
@@ -632,7 +634,8 @@ void DrMarioGame::update(const InputState& in) {
                 big_virus_timer[c]++;
                 if (big_virus_timer[c] >= 160) { // $A0 frames
                     if (virus_by_color[c] == 0) {
-                        big_virus_state[c] = 3; // 5-frame vanish poof
+                        emit_sfx(SFX_VIRUS_EXTINCT); // Exact NES $8A9E/$8B2D/$8BBC: $06F1 = 0x09
+                        big_virus_state[c] = 3;      // 5-frame vanish poof ($33)
                         big_virus_timer[c] = 0;
                     } else {
                         big_virus_state[c] = 0;

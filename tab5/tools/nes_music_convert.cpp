@@ -302,9 +302,10 @@ int main(int argc, char** argv) {
         { "NES_SFX_MOVE",        0x06F1, 3 },
         { "NES_SFX_ROTATE",      0x06F1, 5 },
         { "NES_SFX_LAND",        0x06F1, 7 },
-        { "NES_SFX_CLEAR",       0x06F1, 2 },
-        { "NES_SFX_VIRUS_CLEAR", 0x06F1, 4 },
-        { "NES_SFX_FALL",        0x06F3, 2 },
+        { "NES_SFX_CLEAR",         0x06F1, 2 },
+        { "NES_SFX_VIRUS_CLEAR",   0x06F1, 4 },
+        { "NES_SFX_VIRUS_EXTINCT", 0x06F1, 9 },
+        { "NES_SFX_FALL",          0x06F3, 2 },
         { "NES_SFX_MENU_TICK",   0x06F1, 3 },
         { "NES_SFX_MENU_START",  0x06F1, 1 },
     };
