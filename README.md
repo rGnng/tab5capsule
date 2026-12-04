@@ -69,7 +69,7 @@ The screenshots below are included for technical documentation and commentary to
 
 ## Building from Your Own ROM
 
-This repository contains **source code and extraction tools only** — no copyrighted ROM images, graphics, or audio assets are included. You must supply your own lawfully obtained 64 KB iNES ROM dump (`drmario.nes`) — and optionally an SNES SPC RAM dump (`spc_ram.bin`) for switchable SNES music — to generate the local asset headers before compiling.
+Supply your own lawfully obtained 64 KB iNES ROM dump (`drmario.nes`). An optional SNES SPC RAM dump (`spc_ram.bin`) enables switchable SNES music. Generate the asset headers on your own machine before compiling. [ROM requirements and personal use](#rom-requirements-and-personal-use)
 
 ### Prerequisites
 
@@ -160,7 +160,7 @@ idf.py -p /dev/cu.usbmodem1101 flash
 
 **Tab5Capsule** publishes independently written game code and open-source build and extraction tools. To build for **M5Stack Tab5**, supply your own lawfully obtained ROM dump of the supported NES game version (and optional SNES audio dump). The tools extract the required game data on your machine before compiling the firmware.
 
-The firmware is for your personal use only. Keep your ROM dump, extracted assets, and generated firmware private. Do not upload or redistribute them, including through forks, release downloads, or public CI artifacts.
+ROM dumps, extracted asset files, and generated firmware images stay local for personal use only. Keep these files private and out of repositories, forks, release downloads, and public CI artifacts.
 
 The open-source licenses in this repository apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders. Build and use the firmware only where applicable law permits it or you have permission from the relevant rights holders. In the United States, fair use is assessed case by case. In Japan, Articles 30(1) and 47-6(1) may permit copying and adaptation for private use when their conditions are met.
 
@@ -168,11 +168,12 @@ The open-source licenses in this repository apply to the files they cover. Right
 
 #### Source-only release
 
-The public repository for a game project following this workflow contains independently written game code and open-source build and extraction tools. Keep original ROMs, extracted game assets, and firmware containing those assets out of the repository, release downloads, and public CI artifacts.
+The public repository for a game project following this workflow contains independently written game code and open-source build and extraction tools.
 
 1. Each user supplies their own lawfully obtained ROM dump of a supported game version.
 2. The user runs the extractor on their own machine before compiling the firmware for the target device.
-3. The user keeps the ROM dump, extracted assets, and generated firmware private. The generated firmware is for personal use only and may not be redistributed.
+
+ROM dumps, extracted asset files, and generated firmware images stay local for personal use only. Keep these files private and out of repositories, forks, release downloads, and public CI artifacts.
 
 The licenses for the project's source and tools apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders.
 
