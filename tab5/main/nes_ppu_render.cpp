@@ -171,8 +171,8 @@ static void draw_big_virus_ms(uint16_t* fb, int x, int y, PillColor col, uint32_
     if (vstate >= 4) return;
     if (vstate == 3) {
         // Exact NES vanish poof metasprite ($33 = NES_MS_51)
-        const uint8_t* pal = (col == COLOR_YELLOW) ? PAL_BIG_YELLOW
-                           : ((col == COLOR_BLUE) ? PAL_BIG_BLUE : PAL_BIG_RED);
+        const uint16_t* pal = (col == COLOR_YELLOW) ? PAL_BIG_YELLOW
+                            : ((col == COLOR_BLUE) ? PAL_BIG_BLUE : PAL_BIG_RED);
         ppu_draw_metasprite(fb, NES_MS_51, x, y, pal);
         return;
     }
