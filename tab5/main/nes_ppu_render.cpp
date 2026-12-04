@@ -162,10 +162,12 @@ static void ppu_draw_bottle_cell(uint16_t* fb, int px, int py, CellType type, Pi
     ppu_draw_tile(fb, NES_CHR_BANK2, tid, px, py, pal, true);
 }
 
+// Exact NES 1P Sprite Palettes from NES_PAL_1P[16..31]:
+// SP0: Dr. Mario, SP1: Red big virus (yellow eyes, red body), SP3: Yellow & Blue big viruses
 static const uint16_t PAL_DRMARIO[4]    = { 0, NES_MASTER_PAL[0x37], NES_MASTER_PAL[0x30], NES_MASTER_PAL[0x18] };
-static const uint16_t PAL_BIG_YELLOW[4] = { 0, NES_MASTER_PAL[0x30], NES_MASTER_PAL[0x28], NES_MASTER_PAL[0x0F] };
-static const uint16_t PAL_BIG_BLUE[4]   = { 0, NES_MASTER_PAL[0x30], NES_MASTER_PAL[0x21], NES_MASTER_PAL[0x0F] };
-static const uint16_t PAL_BIG_RED[4]    = { 0, NES_MASTER_PAL[0x30], NES_MASTER_PAL[0x15], NES_MASTER_PAL[0x0F] };
+static const uint16_t PAL_BIG_YELLOW[4] = { 0, NES_MASTER_PAL[0x28], NES_MASTER_PAL[0x21], NES_MASTER_PAL[0x0F] };
+static const uint16_t PAL_BIG_BLUE[4]   = { 0, NES_MASTER_PAL[0x28], NES_MASTER_PAL[0x21], NES_MASTER_PAL[0x0F] };
+static const uint16_t PAL_BIG_RED[4]    = { 0, NES_MASTER_PAL[0x28], NES_MASTER_PAL[0x15], NES_MASTER_PAL[0x0F] };
 
 static void draw_big_virus_ms(uint16_t* fb, int x, int y, PillColor col, uint32_t frame, int anim_idx, int vstate) {
     if (vstate == 4) return;
