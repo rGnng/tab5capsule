@@ -93,6 +93,7 @@ static void save_top_score(uint32_t val) {
 }
 
 static void on_game_sfx(SoundEvent ev, int combo) {
+    if (g_game.demo_mode) return; // Mute gameplay SFX during Title Attract-Mode Demo
     g_audio.play_sfx(ev, combo);
 }
 
@@ -109,6 +110,11 @@ static void sync_bgm() {
         } else if (g_game.music_track == MUSIC_FEVER) g_audio.set_bgm(BGM_FEVER);
         else if (g_game.music_track == MUSIC_CHILL)   g_audio.set_bgm(BGM_CHILL);
         else                                          g_audio.set_bgm(BGM_NONE);
+        return;
+    }
+    if (g_game.demo_mode) {
+        g_audio.set_muted(false);
+        g_audio.set_bgm(BGM_TITLE); // Keep Title music playing seamlessly during Demo Mode
         return;
     }
     if (g_game.state == STATE_PAUSED) {
