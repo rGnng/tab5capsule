@@ -158,8 +158,6 @@ idf.py -p /dev/cu.usbmodem1101 flash
 
 ### ROM requirements and personal use
 
-**Tab5Capsule** publishes independently written game code and open-source build and extraction tools. To build for **M5Stack Tab5**, supply your own lawfully obtained ROM dump of the supported NES game version (and optional SNES audio dump). The tools extract the required game data on your machine before compiling the firmware.
+Supply your own lawfully obtained NES ROM dump and, if you want the SNES soundtrack, your own lawfully obtained SNES audio dump. Run the extraction tools and build the firmware on your own machine.
 
 ROM dumps, extracted asset files, and generated firmware images stay local for personal use only. Keep these files private and out of repositories, forks, release downloads, and public CI artifacts.
-
-The open-source licenses in this repository apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders. Build and use the firmware only where applicable law permits it or you have permission from the relevant rights holders.
