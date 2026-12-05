@@ -751,10 +751,10 @@ void DrMarioGame::update(const InputState& in) {
         }
     }
 
-    bool rot_cw_pressed    = in.rot_cw    && !prev_rot_cw;
-    bool rot_ccw_pressed   = in.rot_ccw   && !prev_rot_ccw;
-    bool hard_drop_pressed = in.hard_drop && !prev_hard_drop;
-    bool pause_pressed     = in.pause     && !prev_pause;
+    const bool rot_cw_pressed = in.pressed.rot_cw || (in.rot_cw && !prev_rot_cw);
+    const bool rot_ccw_pressed = in.pressed.rot_ccw || (in.rot_ccw && !prev_rot_ccw);
+    const bool hard_drop_pressed = in.pressed.hard_drop || (in.hard_drop && !prev_hard_drop);
+    const bool pause_pressed = in.pressed.pause || (in.pause && !prev_pause);
 
     prev_rot_cw    = in.rot_cw;
     prev_rot_ccw   = in.rot_ccw;
@@ -1029,8 +1029,8 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
     if (round_winner >= 0) return;
 
     // Handle pause from either player
-    bool p1_pause = in1.pause && !p[0].prev_pause;
-    bool p2_pause = in2.pause && !p[1].prev_pause;
+    const bool p1_pause = in1.pressed.pause || (in1.pause && !p[0].prev_pause);
+    const bool p2_pause = in2.pressed.pause || (in2.pause && !p[1].prev_pause);
     if (paused) {
         p[0].prev_pause = in1.pause;
         p[1].prev_pause = in2.pause;
@@ -1048,8 +1048,12 @@ void DrMario2P::update(const InputState& in1, const InputState& in2) {
         return;
     }
 
-    InputState m1 = in1; m1.pause = false;
-    InputState m2 = in2; m2.pause = false;
+    InputState m1 = in1;
+    m1.pause = false;
+    m1.pressed.pause = false;
+    InputState m2 = in2;
+    m2.pause = false;
+    m2.pressed.pause = false;
     p[0].update(m1);
     p[1].update(m2);
 

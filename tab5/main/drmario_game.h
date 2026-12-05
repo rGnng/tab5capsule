@@ -83,6 +83,13 @@ struct ActiveCapsule {
     PillColor c2;         // color at second (right if horiz, top if vert)
 };
 
+struct ActionPresses {
+    bool hard_drop = false;
+    bool rot_cw = false;
+    bool rot_ccw = false;
+    bool pause = false;
+};
+
 struct InputState {
     bool left       = false;
     bool right      = false;
@@ -91,6 +98,7 @@ struct InputState {
     bool rot_cw     = false;
     bool rot_ccw    = false;
     bool pause      = false;
+    ActionPresses pressed;
 };
 
 // Callback for sound effects

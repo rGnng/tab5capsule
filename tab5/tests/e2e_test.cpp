@@ -32,7 +32,55 @@ static void save_ppm(const char* path, const uint16_t* fb) {
     fclose(f);
 }
 
+static void test_latched_action_presses() {
+    DrMarioGame game;
+    game.init(10000);
+    game.state = STATE_PLAYING;
+    game.active = {3, 6, false, COLOR_RED, COLOR_BLUE};
+
+    InputState rotate;
+    rotate.pressed.rot_cw = true;
+    game.update(rotate);
+    assert(game.active.vertical);
+    game.update(rotate);
+    assert(!game.active.vertical);
+    game.update(InputState{});
+    assert(!game.active.vertical);
+
+    InputState held_rotate;
+    held_rotate.rot_ccw = true;
+    game.update(held_rotate);
+    assert(game.active.vertical);
+    game.update(held_rotate);
+    assert(game.active.vertical);
+
+    InputState drop;
+    drop.pressed.hard_drop = true;
+    game.update(drop);
+    assert(game.pills_dropped == 1);
+
+    InputState pause;
+    pause.pressed.pause = true;
+    game.update(pause);
+    assert(game.state == STATE_PAUSED);
+    game.update(pause);
+    assert(game.state != STATE_PAUSED);
+
+    DrMario2P match;
+    match.start_match(0, SPEED_MED, 0, SPEED_MED, MUSIC_OFF, STYLE_NES);
+    match.update(InputState{}, pause);
+    assert(match.paused);
+    match.update(InputState{}, InputState{});
+    assert(match.paused);
+    match.update(pause, InputState{});
+    assert(!match.paused);
+    match.update(InputState{}, InputState{});
+    assert(match.p[0].state == STATE_PLAYING);
+    assert(match.p[1].state == STATE_PLAYING);
+}
+
 int main() {
+    test_latched_action_presses();
     DrMarioGame g;
     NesPpuRenderer ppu;
     uint16_t fb[NES_NATIVE_W * NES_NATIVE_H];

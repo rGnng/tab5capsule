@@ -368,7 +368,6 @@ static void handle_tap(int tx, int ty) {
                 g_in_2p_match = true;
                 g_2p.start_match(g_game.level, g_game.speed, g_p2_level, g_p2_speed,
                                  g_game.music_track, g_game.audio_style, on_game_sfx);
-                g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true;
             } else {
                 g_game.start_new_game();
             }
@@ -419,8 +418,12 @@ static bool handle_usb_menu_keys(uint16_t pressed) {
         if (pressed & (Key::Pause | Key::Play | Key::RotateClockwise)) {
             if (g_2p.round_winner >= 0) {
                 g_audio.play_sfx(SFX_MENU_START);
-                if (g_2p.match_over) { g_in_2p_match = false; g_game.state = STATE_OPTIONS; }
-                else                 { g_2p.start_round(); g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true; }
+                if (g_2p.match_over) {
+                    g_in_2p_match = false;
+                    g_game.state = STATE_OPTIONS;
+                } else {
+                    g_2p.start_round();
+                }
                 return true;
             }
         } else if (pressed & Key::Reset) {
@@ -486,11 +489,8 @@ static bool handle_usb_menu_keys(uint16_t pressed) {
                 g_in_2p_match = true;
                 g_2p.start_match(g_game.level, g_game.speed, g_p2_level, g_p2_speed,
                                  g_game.music_track, g_game.audio_style, on_game_sfx);
-                g_2p.p[0].prev_pause = g_2p.p[1].prev_pause = true;
             } else {
                 g_game.start_new_game();
-                g_game.prev_pause = true;
-                g_game.prev_rot_cw = true;
             }
         }
         return true;
@@ -502,8 +502,6 @@ static bool handle_usb_menu_keys(uint16_t pressed) {
             g_game.start_intermission();
         } else {
             g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-            g_game.prev_pause = true;
-            g_game.prev_rot_cw = true;
         }
         return true;
     } else if (g_game.state == STATE_INTERMISSION && g_game.state_timer >= 30 && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
@@ -512,8 +510,6 @@ static bool handle_usb_menu_keys(uint16_t pressed) {
             g_game.state = STATE_OPTIONS;
         } else {
             g_game.start_level(g_game.level < 99 ? g_game.level + 1 : 99);
-            g_game.prev_pause = true;
-            g_game.prev_rot_cw = true;
         }
         return true;
     } else if (g_game.state == STATE_GAME_OVER && g_game.state_timer >= 20 && (pressed & (Key::Play | Key::Pause | Key::RotateClockwise))) {
@@ -528,15 +524,15 @@ static bool handle_usb_menu_keys(uint16_t pressed) {
     return false;
 }
 
-static void merge_usb_keys(InputState& out, uint16_t held) {
-    using namespace tab5tris;
-    if (held & Key::Left)                out.left      = true;
-    if (held & Key::Right)               out.right     = true;
-    if (held & Key::Down)                out.down      = true;
-    if (held & (Key::Drop | Key::Up))    out.hard_drop = true;
-    if (held & Key::RotateClockwise)     out.rot_cw    = true;
-    if (held & Key::RotateAnticlockwise) out.rot_ccw   = true;
-    if (held & (Key::Pause | Key::Play)) out.pause     = true;
+static void merge_usb_keys(InputState& out, const tab5tris::Keys& keys) {
+    using tab5tris::Key;
+    out.left |= (keys.held & Key::Left) != 0;
+    out.right |= (keys.held & Key::Right) != 0;
+    out.down |= (keys.held & Key::Down) != 0;
+    out.pressed.hard_drop |= (keys.pressed & (Key::Drop | Key::Up)) != 0;
+    out.pressed.rot_cw |= (keys.pressed & Key::RotateClockwise) != 0;
+    out.pressed.rot_ccw |= (keys.pressed & Key::RotateAnticlockwise) != 0;
+    out.pressed.pause |= (keys.pressed & (Key::Pause | Key::Play)) != 0;
 }
 
 extern "C" void app_main(void) {
@@ -604,10 +600,11 @@ extern "C" void app_main(void) {
         if (!g_tab5_opt_open && !menu_consumed) {
             if (g_in_2p_match) {
                 // 2P: USB Gamepad controls P1; USB Keyboard controls P2 (touch also works on both halves!)
-                merge_usb_keys(in,  pad.keys.held);
-                merge_usb_keys(in2, kb.keys.held);
+                merge_usb_keys(in, pad.keys);
+                merge_usb_keys(in2, kb.keys);
             } else {
-                merge_usb_keys(in, (uint16_t)(pad.keys.held | kb.keys.held));
+                merge_usb_keys(in, pad.keys);
+                merge_usb_keys(in, kb.keys);
             }
         }
 
