@@ -162,29 +162,4 @@ idf.py -p /dev/cu.usbmodem1101 flash
 
 ROM dumps, extracted asset files, and generated firmware images stay local for personal use only. Keep these files private and out of repositories, forks, release downloads, and public CI artifacts.
 
-The open-source licenses in this repository apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders. Build and use the firmware only where applicable law permits it or you have permission from the relevant rights holders. In the United States, fair use is assessed case by case. In Japan, Articles 30(1) and 47-6(1) may permit copying and adaptation for private use when their conditions are met.
-
-### Reference: NES Game Recreation Legality Guidance
-
-#### Source-only release
-
-The public repository for a game project following this workflow contains independently written game code and open-source build and extraction tools.
-
-1. Each user supplies their own lawfully obtained ROM dump of a supported game version.
-2. The user runs the extractor on their own machine before compiling the firmware for the target device.
-
-ROM dumps, extracted asset files, and generated firmware images stay local for personal use only. Keep these files private and out of repositories, forks, release downloads, and public CI artifacts.
-
-The licenses for the project's source and tools apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders.
-
-#### United States
-
-**Source release.** Publishing independently written code and an extractor that embeds no original game material does not itself distribute the original game's files. Gameplay methods and rules are generally outside copyright protection. Copyright can protect a game's particular code, artwork, music, and other creative expression. [17 U.S.C. § 106](https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17-chap1-sec106.htm) · [U.S. Copyright Office guidance on games](https://www.copyright.gov/register/tx-games.html)
-
-**Local build.** Extracting original assets and embedding them in firmware makes new copies. Private, noncommercial use can favor fair use. The analysis also considers the nature of the work, how much is copied, and the effect on the potential market. Owning the cartridge and keeping the image private do not by themselves establish fair use. [17 U.S.C. § 107](https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17-chap1-sec107.htm) · [U.S. Copyright Office fair-use guidance](https://www.copyright.gov/fair-use/more-info.html)
-
-#### Japan
-
-**Local build.** Article 30(1) of Japan's Copyright Act permits users to make their own copies for private use, subject to statutory exclusions. Article 47-6(1) extends that exception to qualifying adaptations. These provisions can support a local, personal build from a lawfully obtained dump. The exclusions include knowingly making a copy enabled by circumventing technological protection measures and certain downloads known to infringe copyright. [Japan Agency for Cultural Affairs guidance](https://www.bunka.go.jp/seisaku/chosakuken/kaizoku/assets/pdf/93952901_01.pdf#page=20) · [Article 30 guidance](https://www.bunka.go.jp/seisaku/chosakuken/seidokaisetsu/seminar/2025/pdf/94270801_01.pdf#page=35)
-
-**Distribution and integrity.** The private-use exception does not cover publicly uploading the generated firmware. Authors' moral rights, including the right to preserve a work's integrity, remain a separate consideration under Articles 20 and 50. The Supreme Court's *Tokimeki Memorial* decision involved a tool that altered the game's story. None of the authorities cited here decides the exact workflow of building NES-derived firmware for a different device. [Japanese Copyright Act](https://laws.e-gov.go.jp/law/345AC0000000048) · [*Tokimeki Memorial* decision](https://www.courts.go.jp/app/files/hanrei_jp/268/052268_hanrei.pdf)
+The open-source licenses in this repository apply to the files they cover. Rights in the original game's code, artwork, music, and branding remain with their respective holders. Build and use the firmware only where applicable law permits it or you have permission from the relevant rights holders.
