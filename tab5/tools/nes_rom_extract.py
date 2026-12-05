@@ -218,6 +218,8 @@ def main():
         chr2 = chr_planar_to_packed2(chr_rom[2*4096 : 3*4096])
         chr3 = chr_planar_to_packed2(chr_rom[3*4096 : 4*4096])
         chr5 = chr_planar_to_packed2(chr_rom[5*4096 : 6*4096])
+        chr6 = chr_planar_to_packed2(chr_rom[6*4096 : 7*4096])
+        chr7 = chr_planar_to_packed2(chr_rom[7*4096 : 8*4096])
     elif args.from_analysis:
         root = args.from_analysis
         prg = load_prg_from_asm(os.path.join(root, "nes/nes_drmario.asm"))
@@ -225,6 +227,8 @@ def main():
         chr2 = png_to_packed2(os.path.join(root, "nes/chr/chr_4kbank2.png"))
         chr3 = png_to_packed2(os.path.join(root, "nes/chr/chr_4kbank3.png"))
         chr5 = png_to_packed2(os.path.join(root, "nes/chr/chr_4kbank5.png"))
+        chr6 = png_to_packed2(os.path.join(root, "nes/chr/chr_4kbank6.png"))
+        chr7 = png_to_packed2(os.path.join(root, "nes/chr/chr_4kbank7.png"))
     else:
         sys.exit("Specify either --rom <drmario.nes> or --from-analysis <dir>")
 
@@ -237,9 +241,13 @@ def main():
     nt_opt,   _      = decode_nes_display_list(prg, 0xA284, nt=bytearray(nt_opt_2p)) # 1P hides P2 row
     nt_1p,    _      = decode_nes_display_list(prg, 0xC1B2)
     nt_2p,    _      = decode_nes_display_list(prg, 0xC613)
+    nt_cutscene, _   = decode_nes_display_list(prg, 0xCA74)
     _, pal_title     = decode_nes_display_list(prg, 0xA5A9)
     _, pal_opt       = decode_nes_display_list(prg, 0xA5CD)
     _, pal_1p        = decode_nes_display_list(prg, 0xA585)
+    _, pal_cut_day   = decode_nes_display_list(prg, 0xA615)
+    _, pal_cut_night = decode_nes_display_list(prg, 0xA639)
+    _, pal_cut_end   = decode_nes_display_list(prg, 0xA695)
     # Exact Options Screen attribute tables for active row 0 (Level), 1 (Speed), 2 (Music)
     nt_r0, _ = decode_nes_display_list(prg, 0xA2D2, nt=bytearray(nt_opt_2p))
     nt_r1, _ = decode_nes_display_list(prg, 0xA319, nt=bytearray(nt_opt_2p))
@@ -265,7 +273,8 @@ def main():
         o = addr - 0x8000
         return prg[o] | (prg[o+1] << 8)
 
-    ms_ids = [8, 9, 10, 11, 12, 19, 20, 21, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 72, 73, 74]
+    ms_ids = [8, 9, 10, 11, 12, 19, 20, 21, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51,
+              52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]
     parts = [
         "#pragma once",
         "#include <stdint.h>",
@@ -280,6 +289,9 @@ def main():
     parts += [
         fmt_u8("NES_PAL_TITLE_BG", pal_title[:16]), "",
         fmt_u8("NES_PAL_OPT_BG", pal_opt[:16]), "",
+        fmt_u8("NES_PAL_CUT_DAY", pal_cut_day), "",
+        fmt_u8("NES_PAL_CUT_NIGHT", pal_cut_night), "",
+        fmt_u8("NES_PAL_CUT_END", pal_cut_end), "",
         fmt_u8("NES_ATTR_OPT_R0", attr_opt_r0), "",
         fmt_u8("NES_ATTR_OPT_R1", attr_opt_r1), "",
         fmt_u8("NES_ATTR_OPT_R2", attr_opt_r2), "",
@@ -287,11 +299,14 @@ def main():
         fmt_u8("NES_CHR_BANK2", chr2), "",
         fmt_u8("NES_CHR_BANK3", chr3), "",
         fmt_u8("NES_CHR_BANK5", chr5), "",
+        fmt_u8("NES_CHR_BANK6", chr6), "",
+        fmt_u8("NES_CHR_BANK7", chr7), "",
         fmt_u8("NES_NT_TITLE", nt_title), "",
         fmt_u8("NES_NT_1P", nt_1p), "",
         fmt_u8("NES_NT_2P", nt_2p), "",
         fmt_u8("NES_NT_OPT", nt_opt), "",
         fmt_u8("NES_NT_OPT_2P", nt_opt_2p), "",
+        fmt_u8("NES_NT_CUTSCENE", nt_cutscene), "",
         "struct NesOamEntry { int8_t dx, dy; uint8_t tile, attr; };",
         "struct NesMetasprite { const NesOamEntry* entries; uint8_t count; };",
         "",
